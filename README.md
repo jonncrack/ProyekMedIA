@@ -25,11 +25,11 @@ Descarga el paquete correspondiente a tu sistema operativo desde **[GitHub Relea
 
 Cada guía paso a paso (`1920×1080 @ 60 fps`) también está disponible para descarga directa en los archivos adjuntos de **[GitHub Releases v1.0.0](https://github.com/jonncrack/ProyekMedIA/releases/latest)**:
 
-| Sistema | Video en YouTube | Descarga MP4 directa |
+| Sistema | Videotutorial en YouTube | Descarga MP4 directa |
 |---|---|---|
-| **Windows 10 / 11** | *Enlace de YouTube disponible al publicar el video* | `01_Instalar_ProyekMedIA_Windows.mp4` *(en Release v1.0.0)* |
-| **macOS** | *Enlace de YouTube disponible al publicar el video* | `02_Instalar_ProyekMedIA_macOS.mp4` *(en Release v1.0.0)* |
-| **Linux** | *Enlace de YouTube disponible al publicar el video* | `03_Instalar_ProyekMedIA_Linux.mp4` *(en Release v1.0.0)* |
+| **Windows 10 / 11** | [![Instalar ProyekMedIA en Windows](https://img.youtube.com/vi/A-6QEySkLh0/hqdefault.jpg)](https://youtu.be/A-6QEySkLh0)<br/>[▶ Ver en YouTube](https://youtu.be/A-6QEySkLh0) | [`01_Instalar_ProyekMedIA_Windows.mp4`](https://github.com/jonncrack/ProyekMedIA/releases/latest/download/01_Instalar_ProyekMedIA_Windows.mp4) |
+| **macOS** | [![Instalar ProyekMedIA en macOS](https://img.youtube.com/vi/RtPpo6v4IRc/hqdefault.jpg)](https://youtu.be/RtPpo6v4IRc)<br/>[▶ Ver en YouTube](https://youtu.be/RtPpo6v4IRc) | [`02_Instalar_ProyekMedIA_macOS.mp4`](https://github.com/jonncrack/ProyekMedIA/releases/latest/download/02_Instalar_ProyekMedIA_macOS.mp4) |
+| **Linux (64 bits)** | [![Instalar ProyekMedIA en Linux](https://img.youtube.com/vi/5_R12sJTg9M/hqdefault.jpg)](https://youtu.be/5_R12sJTg9M)<br/>[▶ Ver en YouTube](https://youtu.be/5_R12sJTg9M) | [`03_Instalar_ProyekMedIA_Linux.mp4`](https://github.com/jonncrack/ProyekMedIA/releases/latest/download/03_Instalar_ProyekMedIA_Linux.mp4) |
 
 ---
 
