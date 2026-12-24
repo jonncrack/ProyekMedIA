@@ -206,7 +206,7 @@
               <div class="ver-strip">
                 <span style="display:inline-flex;align-items:center;gap:6px;">
                   <span class="status-dot"></span>
-                  <span>ProyekMedIA · <strong id="appVersionBadge">v1.0.0</strong></span>
+                  <span>ProyekMedIA · <strong id="appVersionBadge">v1.0.1</strong></span>
                 </span>
                 <button type="button" class="link-btn" id="openChangelogBtn">Historial de cambios</button>
                 <span class="ver-strip-legal">
@@ -1286,7 +1286,7 @@
         <div class="card">
           <div class="card-header">
             <span>Información de ProyekMedIA</span>
-            <span class="badge badge-brand" id="infoVersionBadge">v1.0.0</span>
+            <span class="badge badge-brand" id="infoVersionBadge">v1.0.1</span>
           </div>
           <div class="card-body">
             <div class="info-layout-grid">
@@ -2185,6 +2185,11 @@
       <button type="button" class="btn btn-sm btn-close" id="closeChangelogBtn">Cerrar</button>
     </div>
       <div class="card-body">
+        <p style="margin-top:0;"><strong>v1.0.1</strong> — Arranque instantáneo offline y cierre limpio sin procesos huérfanos (Windows, macOS y Linux):</p>
+        <ul style="padding-left:18px;margin-bottom:12px;">
+          <li><strong>Arranque rápido sin internet (~1.2 s en macOS):</strong> Eliminado el bloqueo de ~30 s por resolución mDNS <code>.local</code> en <code>get_lan_ips()</code> y movido el inicio automático de red LAN a un hilo secundario; añadidos flags ligeros offline para Chrome/Edge/Brave/Chromium y limpieza automática de cachés pesadas del perfil aislado.</li>
+          <li><strong>Cierre limpio sin procesos en segundo plano ni bloqueo de perfiles:</strong> Al cerrar desde el botón rojo (<code>/api/shutdown</code>) ahora se cierra exactamente la instancia aislada del navegador (vía <code>browser_console_pid.txt</code> + verificación estricta en Windows, macOS y Linux), <code>ProyekMedIA_Switcher.app</code> en macOS y los bloqueos <code>Singleton*</code>, sin tocar jamás tu navegador personal.</li>
+        </ul>
         <p style="margin-top:0;"><strong>v1.0.0</strong> — Lanzamiento Público Oficial en GitHub (Windows, macOS y Linux):</p>
         <ul style="padding-left:18px;margin-bottom:12px;">
           <li><strong>Distribución oficial abierta (<code>jonncrack/ProyekMedIA</code>):</strong> Repositorio público limpio bajo licencias de 3 capas (<code>GNU GPLv3</code>, <code>CC BY-NC-SA 4.0</code> y avisos bíblicos en <code>THIRD_PARTY_NOTICES.md</code>), descargas portables en GitHub Releases con espejo en Google Drive y enlace directo a <em>Issues</em> desde <em>Feedback</em>.</li>
@@ -2833,8 +2838,8 @@
     </div>
     <div class="modal-std-body" style="display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;">
-        <span>Nueva entrega: <strong id="updateRemoteMeta">v1.0.0</strong></span>
-        <span class="badge" id="updateLocalMeta">Actual: v1.0.0</span>
+        <span>Nueva entrega: <strong id="updateRemoteMeta">v1.0.1</strong></span>
+        <span class="badge" id="updateLocalMeta">Actual: v1.0.1</span>
       </div>
       <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:pre-line;" id="updateNotesText"></div>
       <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.35);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45;">

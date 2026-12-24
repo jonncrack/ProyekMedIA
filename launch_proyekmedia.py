@@ -92,6 +92,8 @@ def _open_console_window(url: str, cfg: dict, displays: list, target_disp: dict 
     browser_bin = browser_info.get("bin", "") if isinstance(browser_info, dict) else (str(browser_info) if browser_info else "")
     profile_dir = _resolve_browser_profile_dir(cfg)
     os.makedirs(profile_dir, exist_ok=True)
+    # Limpiar cachés/modelos pesados que ralentizan el arranque offline de Chrome
+    platform_utils.prune_isolated_browser_cache(profile_dir)
     if browser_bin:
         args = [
             browser_bin,
@@ -100,13 +102,21 @@ def _open_console_window(url: str, cfg: dict, displays: list, target_disp: dict 
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-extensions",
+            "--disable-background-networking",
+            "--disable-component-update",
+            "--disable-sync",
+            "--disable-default-apps",
+            "--disable-domain-reliability",
+            "--disable-client-side-phishing-detection",
+            "--safebrowsing-disable-auto-update",
+            "--metrics-recording-only",
+            "--no-service-autorun",
+            "--password-store=basic",
             "--disable-backgrounding-occluded-windows",
             "--disable-renderer-backgrounding",
             "--disable-background-timer-throttling",
-            "--disable-features=CalculateNativeWinOcclusion",
+            "--disable-features=CalculateNativeWinOcclusion,Translate,OptimizationHints,MediaRouter",
             "--no-pings",
-            "--enable-logging",
-            "--log-level=2",
         ]
         chrome_profile = str(os.environ.get("PROYEKMEDIA_CHROME_PROFILE") or cfg.get("chrome_profile") or "").strip()
         if chrome_profile and str(cfg.get("chrome_user_data_dir") or "").strip():
@@ -123,13 +133,19 @@ def _open_console_window(url: str, cfg: dict, displays: list, target_disp: dict 
             args.append(f"--window-position={int(target_disp['left']) + pad_x},{int(target_disp['top']) + pad_y}")
             args.append(f"--window-size={win_w},{win_h}")
         try:
-            subprocess.Popen(
+            proc = subprocess.Popen(
                 args,
                 cwd=BASE_DIR,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 **platform_utils.popen_silent_kwargs(),
             )
+            try:
+                pid_file = os.path.join(os.path.dirname(os.path.abspath(profile_dir)), "browser_console_pid.txt")
+                with open(pid_file, "w", encoding="utf-8") as pfh:
+                    pfh.write(f"{int(proc.pid)}\n")
+            except OSError:
+                pass
             if target_disp and len(displays) > 1:
                 for delay in (0.6, 1.3):
                     time.sleep(delay)
@@ -221,6 +237,10 @@ def main() -> int:
         )
         return 1
 
+    # Si server.py no estaba activo, cerrar cualquier Chrome aislado huérfano que bloquee SingletonLock
+    profile_dir = _resolve_browser_profile_dir(cfg)
+    platform_utils.terminate_isolated_browser(profile_dir, timeout=1.5)
+
     log_dir = os.path.join(BASE_DIR, "scratch")
     os.makedirs(log_dir, exist_ok=True)
     log_path = os.path.join(log_dir, "server.log")
@@ -236,11 +256,11 @@ def main() -> int:
         **platform_utils.popen_silent_kwargs(),
     )
     ready = False
-    for _ in range(50):
+    for _ in range(120):
         if _is_proyekmedia_alive(port):
             ready = True
             break
-        time.sleep(0.2)
+        time.sleep(0.08)
     if not ready:
         app_logger.log_error("launcher", f"El servidor local no respondió a tiempo en puerto {port}.")
         platform_utils.show_desktop_notice("ProyekMedIA", f"El servidor local no respondió en el puerto {port}.")

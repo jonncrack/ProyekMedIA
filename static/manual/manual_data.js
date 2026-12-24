@@ -1,9 +1,9 @@
 /* ==========================================================================
-   PROYEKMEDIA — MANUAL INTERACTIVO DE USO PROFUNDO (v1.0.0)
+   PROYEKMEDIA — MANUAL INTERACTIVO DE USO PROFUNDO (v1.0.1)
    8 Categorías · 24 Capítulos guiados "Desde Cero" (Windows / macOS / Linux · 100% Portable)
    ========================================================================== */
 window.PROYEKMEDIA_MANUAL_DATA = {
-  version: "1.0.0",
+  version: "1.0.1",
   contextScreenMap: {
     bien: "mapa-general",
     marco: "biblia-busqueda",

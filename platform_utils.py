@@ -1028,3 +1028,274 @@ def find_available_port(preferred: int = 8888, host: str = "127.0.0.1", max_trie
             except OSError:
                 continue
     return base
+
+
+def _is_isolated_profile_safe(profile_dir: str) -> bool:
+    """Garantiza que jamás se cierre un perfil personal del usuario."""
+    if not profile_dir:
+        return False
+    norm = os.path.abspath(profile_dir).lower().replace("\\", "/")
+    if "application support/google/chrome" in norm or "/appdata/local/google/chrome/user data" in norm:
+        return False
+    return "browser_console_profile" in norm or "proyekmedia" in norm
+
+
+def _pid_matches_isolated_browser(pid: int, abs_prof: str) -> bool:
+    """Confirma en macOS/Linux/Windows que un PID pertenece a nuestro navegador aislado."""
+    if pid <= 1 or not _is_isolated_profile_safe(abs_prof):
+        return False
+    needle = f"--user-data-dir={abs_prof}".lower()
+    if sys.platform != "win32":
+        try:
+            cmd = subprocess.check_output(
+                ["ps", "-o", "command=", "-p", str(pid)],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=1.5,
+            ).strip().lower()
+            return (
+                needle in cmd
+                and "--type=" not in cmd
+                and any(b in cmd for b in ("google chrome", "microsoft edge", "brave browser", "chromium"))
+            )
+        except Exception:
+            return False
+    try:
+        ps_q = (
+            f"$p = Get-CimInstance Win32_Process -Filter 'ProcessId = {int(pid)}' -ErrorAction SilentlyContinue; "
+            "if ($p) { $p.Name + '||' + $p.CommandLine }"
+        )
+        res = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-Command", ps_q],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=2.5,
+            **popen_silent_kwargs(),
+        )
+        out = (res.stdout or "").strip().lower()
+        return (
+            "||" in out
+            and abs_prof.lower().replace("/", "\\") in out.replace("/", "\\")
+            and "--type=" not in out
+            and any(b in out for b in ("chrome.exe", "msedge.exe", "brave.exe", "chromium.exe"))
+        )
+    except Exception:
+        return False
+
+
+def _find_isolated_browser_pids(profile_dir: str) -> list[int]:
+    """Localiza únicamente los PIDs del navegador lanzados con --user-data-dir=<profile_dir>."""
+    if not _is_isolated_profile_safe(profile_dir):
+        return []
+    abs_prof = os.path.abspath(profile_dir)
+    pids: list[int] = []
+    # 0) Vía rápida: PID exacto guardado por launch_proyekmedia.py (instantáneo en Windows/macOS/Linux)
+    pid_file = os.path.join(os.path.dirname(abs_prof), "browser_console_pid.txt")
+    if os.path.isfile(pid_file):
+        try:
+            raw_pid = open(pid_file, encoding="utf-8").read().strip()
+            if raw_pid.isdigit():
+                cand = int(raw_pid)
+                if cand > 1 and _pid_matches_isolated_browser(cand, abs_prof):
+                    pids.append(cand)
+        except Exception:
+            pass
+    # 1) Revisar SingletonLock (macOS/Linux) verificando el comando real del proceso
+    if sys.platform != "win32":
+        lock_path = os.path.join(abs_prof, "SingletonLock")
+        if os.path.islink(lock_path):
+            try:
+                target = os.readlink(lock_path)
+                if "-" in target:
+                    cand_pid = int(target.rsplit("-", 1)[-1])
+                    if cand_pid > 1 and cand_pid not in pids and _pid_matches_isolated_browser(cand_pid, abs_prof):
+                        pids.append(cand_pid)
+            except Exception:
+                pass
+        # 2) Respaldo ps ax por si SingletonLock ya no apunta al padre exacto
+        try:
+            out = subprocess.check_output(
+                ["ps", "-ax", "-o", "pid=,command="],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=2.0,
+            )
+            needle = f"--user-data-dir={abs_prof}".lower()
+            for line in out.splitlines():
+                parts = line.strip().split(None, 1)
+                if len(parts) != 2:
+                    continue
+                pid_s, cmd = parts
+                cmd_low = cmd.lower()
+                if (
+                    needle in cmd_low
+                    and "--type=" not in cmd_low
+                    and any(b in cmd_low for b in ("google chrome", "microsoft edge", "brave browser", "chromium"))
+                ):
+                    try:
+                        p = int(pid_s)
+                        if p > 1 and p != os.getpid() and p != os.getppid() and p not in pids:
+                            pids.append(p)
+                    except ValueError:
+                        pass
+        except Exception:
+            pass
+    elif not pids:
+        try:
+            # Escape seguro para rutas con apóstrofes, espacios o corchetes en Windows
+            prof_win = abs_prof.replace("/", "\\").replace("'", "''")
+            ps_q = (
+                f"$needle = '{prof_win}'; "
+                "Get-CimInstance Win32_Process | Where-Object { "
+                "$_.Name -in @('chrome.exe','msedge.exe','brave.exe','chromium.exe') -and "
+                "$_.CommandLine -and "
+                "$_.CommandLine.IndexOf('--type=', [System.StringComparison]::OrdinalIgnoreCase) -lt 0 -and "
+                "$_.CommandLine.IndexOf($needle, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 "
+                "} | Select-Object -ExpandProperty ProcessId"
+            )
+            res = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-Command", ps_q],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=3.5,
+                **popen_silent_kwargs(),
+            )
+            for line in (res.stdout or "").splitlines():
+                line = line.strip()
+                if line.isdigit():
+                    p = int(line)
+                    if p > 1 and p not in pids:
+                        pids.append(p)
+        except Exception:
+            pass
+    return pids
+
+
+def terminate_isolated_browser(profile_dir: str, timeout: float = 2.0) -> bool:
+    """Cierra limpiamente SOLO la instancia aislada del navegador y borra bloqueos Singleton."""
+    if not _is_isolated_profile_safe(profile_dir):
+        return False
+    import signal
+
+    abs_prof = os.path.abspath(profile_dir)
+    pids = _find_isolated_browser_pids(abs_prof)
+    killed_any = False
+
+    if pids:
+        if sys.platform != "win32":
+            for pid in pids:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                    killed_any = True
+                except OSError:
+                    pass
+            deadline = time.time() + max(0.3, timeout)
+            while time.time() < deadline:
+                alive = []
+                for pid in pids:
+                    try:
+                        os.kill(pid, 0)
+                        alive.append(pid)
+                    except OSError:
+                        pass
+                if not alive:
+                    break
+                time.sleep(0.08)
+            else:
+                for pid in alive:
+                    try:
+                        os.kill(pid, signal.SIGKILL)
+                    except OSError:
+                        pass
+        else:
+            for pid in pids:
+                try:
+                    subprocess.run(
+                        ["taskkill", "/PID", str(pid), "/T", "/F"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=3.0,
+                        **popen_silent_kwargs(),
+                    )
+                    killed_any = True
+                except Exception:
+                    pass
+
+    # Limpiar locks Singleton y archivo PID obsoletos para arranque instantáneo
+    for lock_path in (
+        os.path.join(abs_prof, "SingletonLock"),
+        os.path.join(abs_prof, "SingletonCookie"),
+        os.path.join(abs_prof, "SingletonSocket"),
+        os.path.join(os.path.dirname(abs_prof), "browser_console_pid.txt"),
+    ):
+        try:
+            if os.path.islink(lock_path) or os.path.exists(lock_path):
+                os.unlink(lock_path)
+        except OSError:
+            pass
+    return killed_any
+
+
+def prune_isolated_browser_cache(profile_dir: str) -> None:
+    """Elimina cachés/modelos pesados que inflan el perfil aislado y frenan Chrome offline."""
+    if not _is_isolated_profile_safe(profile_dir) or not os.path.isdir(profile_dir):
+        return
+    bloat_items = (
+        "component_crx_cache",
+        "optimization_guide_model_store",
+        "WasmTtsEngine",
+        "Safe Browsing",
+        "OnDeviceHeadSuggestModel",
+        "CertificateRevocation",
+        "ActorSafetyLists",
+        "OptimizationHints",
+        "PKIMetadata",
+        "OptGuidePredictionModels",
+        "OptimizationGuideModelsManifest",
+        "BrowserMetrics-spare.pma",
+        "chrome_debug.log",
+    )
+    for name in bloat_items:
+        target = os.path.join(profile_dir, name)
+        try:
+            if os.path.isdir(target):
+                shutil.rmtree(target, ignore_errors=True)
+            elif os.path.isfile(target) or os.path.islink(target):
+                os.unlink(target)
+        except OSError:
+            pass
+
+
+def terminate_macos_switcher() -> None:
+    """Cierra de inmediato ProyekMedIA_Switcher.app en macOS para no dejar procesos en segundo plano."""
+    if sys.platform != "darwin":
+        return
+    import signal
+
+    my_pid = os.getpid()
+    parent_pid = os.getppid()
+    try:
+        out = subprocess.check_output(
+            ["ps", "-ax", "-o", "pid=,command="],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=1.5,
+        )
+        for line in out.splitlines():
+            parts = line.strip().split(None, 1)
+            if len(parts) != 2:
+                continue
+            pid_s, cmd = parts
+            if "Helpers/ProyekMedIA_Switcher.app/Contents/MacOS/" in cmd:
+                try:
+                    pid = int(pid_s)
+                    if pid > 1 and pid not in (my_pid, parent_pid):
+                        os.kill(pid, signal.SIGTERM)
+                except (ValueError, OSError):
+                    pass
+    except Exception:
+        pass

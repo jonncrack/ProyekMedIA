@@ -42,8 +42,8 @@ import youtube_engine
 
 app_logger.safe_stdio()
 
-SERVER_APP_VERSION = "1.0.0"
-SERVER_BUILD_ID = "20261224-1220"
+SERVER_APP_VERSION = "1.0.1"
+SERVER_BUILD_ID = "20261224-1800"
 UPDATE_MANIFEST_URL = os.environ.get(
     "PROYEKMEDIA_UPDATE_URL",
     "https://github.com/jonncrack/ProyekMedIA/releases/latest/download/latest.json",
@@ -766,7 +766,13 @@ def get_lan_ips() -> list[str]:
     # 1) Leer todas las interfaces activas (detecta WiFi/LAN real incluso sin salida a Internet y sin caché previa)
     try:
         if sys.platform == "win32":
-            out = subprocess.check_output(["ipconfig"], text=True, errors="ignore", timeout=2)
+            out = subprocess.check_output(
+                ["ipconfig"],
+                text=True,
+                errors="ignore",
+                timeout=2,
+                **platform_utils.popen_silent_kwargs(),
+            )
             for m in re.findall(r"(?:IPv4[^:]*|Direcci[oó]n IPv4[^:]*):\s*(\d+\.\d+\.\d+\.\d+)", out):
                 add_ip(m)
         else:
@@ -776,21 +782,24 @@ def get_lan_ips() -> list[str]:
     except Exception:
         pass
 
-    # 2) Respaldo multiplataforma vía hostname + socket UDP
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            add_ip(info[4][0])
-    except Exception:
-        pass
-    try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    # 2) Respaldo multiplataforma SOLO si ipconfig/ifconfig no devolvió IPs (evita bloqueo mDNS .local de 30s en macOS)
+    if not ips:
         try:
-            s.connect(("8.8.8.8", 80))
-            add_ip(s.getsockname()[0])
-        finally:
-            s.close()
-    except Exception:
-        pass
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                add_ip(info[4][0])
+        except Exception:
+            pass
+    if not ips:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.settimeout(0.5)
+            try:
+                s.connect(("8.8.8.8", 80))
+                add_ip(s.getsockname()[0])
+            finally:
+                s.close()
+        except Exception:
+            pass
 
     ips.sort(key=_ip_priority)
     return ips
@@ -2591,21 +2600,27 @@ class ProyekMediaHandler(SimpleHTTPRequestHandler):
             port_str = str(self.server_port)
 
             def _cleanup():
-                time.sleep(0.5)
+                time.sleep(0.35)
                 try:
-                    script = (
-                        'if application "Google Chrome" is running then\n'
-                        '  tell application "Google Chrome"\n'
-                        f'    close (every tab of every window whose URL contains "localhost:{port_str}" or URL contains "127.0.0.1:{port_str}")\n'
-                        '  end tell\n'
-                        'end if'
-                    )
-                    subprocess.run(
-                        ["osascript", "-e", script],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=3,
-                    )
+                    raw_prof = str(os.environ.get("PROYEKMEDIA_CHROME_USER_DATA_DIR") or app_config.load_config().get("chrome_user_data_dir") or "").strip()
+                    profile_dir = os.path.abspath(os.path.expanduser(raw_prof)) if raw_prof else os.path.join(BASE_DIR, "scratch", "browser_console_profile")
+                    closed_iso = platform_utils.terminate_isolated_browser(profile_dir, timeout=2.0)
+                    platform_utils.terminate_macos_switcher()
+                    # Fallback solo si la consola no estaba en la instancia aislada
+                    if not closed_iso and sys.platform == "darwin":
+                        script = (
+                            'if application "Google Chrome" is running then\n'
+                            '  tell application "Google Chrome"\n'
+                            f'    close (every tab of every window whose URL contains "localhost:{port_str}" or URL contains "127.0.0.1:{port_str}")\n'
+                            '  end tell\n'
+                            'end if'
+                        )
+                        subprocess.run(
+                            ["osascript", "-e", script],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=1.5,
+                        )
                 except Exception:
                     pass
                 os._exit(0)
@@ -4069,12 +4084,14 @@ if __name__ == "__main__":
     print(f"ProyekMedIA corriendo en http://localhost:{port}/# (bind={bind_host})", flush=True)
 
     if not lan_mode and bool(_APP_CFG.get("lan_enabled")) and not os.environ.get("PROYEKMEDIA_DB_PATH"):
-        try:
-            st_auto = LAN_MANAGER.start(port, persist=False)
-            for ip in st_auto["ips"]:
-                print(f"  [LAN activo desde config] Letrador: http://{ip}:{port}/letrador | Token: {lan_token}", flush=True)
-        except Exception as exc:
-            print(f"  [LAN aviso] No se pudo activar automáticamente al arrancar: {exc}", flush=True)
+        def _start_lan_bg() -> None:
+            try:
+                st_auto = LAN_MANAGER.start(port, persist=False)
+                for ip in st_auto["ips"]:
+                    print(f"  [LAN activo desde config] Letrador: http://{ip}:{port}/letrador | Token: {lan_token}", flush=True)
+            except Exception as exc:
+                print(f"  [LAN aviso] No se pudo activar automáticamente al arrancar: {exc}", flush=True)
+        threading.Thread(target=_start_lan_bg, daemon=True).start()
 
     if lan_mode:
         ips = get_lan_ips()
