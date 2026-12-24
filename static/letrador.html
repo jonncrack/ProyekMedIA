@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stage Monitor / Letrador — ProyekMedIA</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand/proyekmedia-icon-dark.svg" />
+  <link rel="stylesheet" href="/static/fonts/fonts.css" />
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fondo OBS / Cromas */
+    body.bg-transparent, body.bg-transparent .stage-shell { background: transparent !important; }
+    body.bg-chroma, body.bg-chroma .stage-shell { background: #00b140 !important; }
+    body.mode-strip { background: #1a2b44; }
+
+    .stage-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: env(safe-area-inset-top, 12px) max(20px, env(safe-area-inset-right, 20px)) env(safe-area-inset-bottom, 12px) max(20px, env(safe-area-inset-left, 20px));
+      gap: 12px;
+    }
+
+    /* Cabecera Stage Monitor */
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+    .stage-top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .kind-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: #1d4ed8;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .kind-pill[data-kind="song"] { background: #7e22ce; }
+    .kind-pill[data-kind="outline"] { background: #0f766e; }
+    .kind-pill[data-kind="slide"] { background: #b45309; }
+    .kind-pill[data-kind="note"] { background: #334155; }
+    .kind-pill[data-kind="blackout"] { background: #dc2626; }
+    .stage-title {
+      font-size: clamp(14px, 2vw, 22px);
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stage-top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .stage-clock {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(18px, 2.5vw, 28px);
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.03em;
+    }
+    .tool-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .tool-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Alerta de marquesina en escenario */
+    .stage-marquee {
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: #fef08a;
+      font-size: clamp(14px, 2vw, 20px);
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+    .stage-marquee[hidden] { display: none !important; }
+
+    /* Temporizador exclusivo de Púlpito (Esquina y Centro grande) */
+    .letrador-timer-pill[hidden],
+    .letrador-timer-hero[hidden] {
+      display: none !important;
+    }
+    .letrador-timer-pill {
+      position: absolute;
+      z-index: 6;
+      max-width: calc(100% - 28px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      line-height: 1.1;
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fde68a;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .letrador-timer-pill[data-corner="top-left"] { top: 12px; left: 14px; right: auto; bottom: auto; }
+    .letrador-timer-pill[data-corner="top-right"] { top: 12px; right: 14px; left: auto; bottom: auto; }
+    .letrador-timer-pill[data-corner="bottom-left"] { bottom: 12px; left: 14px; top: auto; right: auto; }
+    .letrador-timer-pill[data-corner="bottom-right"] { bottom: 12px; right: 14px; top: auto; left: auto; }
+    .letrador-timer-pill[data-urgent="1"] {
+      background: rgba(127, 29, 29, 0.88) !important;
+      border-color: rgba(248, 113, 113, 0.82) !important;
+      color: #fecaca !important;
+    }
+    .letrador-timer-hero {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(251, 191, 36, 0.48);
+      text-align: center;
+    }
+    .letrador-timer-hero[data-urgent="1"] {
+      background: rgba(127, 29, 29, 0.55);
+      border-color: rgba(248, 113, 113, 0.82);
+    }
+    .letrador-timer-hero-label {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fde68a;
+    }
+    .letrador-timer-hero-value {
+      font-variant-numeric: tabular-nums;
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #fef3c7;
+    }
+    .letrador-timer-hero[data-urgent="1"] .letrador-timer-hero-value,
+    .letrador-timer-hero[data-urgent="1"] .letrador-timer-hero-label {
+      color: #fecaca;
+    }
+    body.mode-strip .letrador-timer-hero,
+    body.mode-strip .letrador-timer-pill {
+      display: none !important;
+    }
+
+    /* Área principal */
+    .stage-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      justify-content: safe center;
+      text-align: center;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      position: relative;
+    }
+    #mainText {
+      width: 100%;
+      font-weight: 700;
+      line-height: 1.18;
+      white-space: pre-line;
+      word-break: normal;
+      overflow-wrap: normal;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+    #mainText.allow-emergency-wrap {
+      overflow-wrap: anywhere;
+    }
+    #mainText.is-idle {
+      color: rgba(226, 232, 240, 0.45);
+      font-weight: 600;
+    }
+    .main-ref {
+      margin-top: 10px;
+      font-size: clamp(14px, 2.2vw, 24px);
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .main-ref[hidden] { display: none !important; }
+    .slide-live-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .slide-live-img[hidden] { display: none !important; }
+
+    /* Panel SIGUIENTE */
+    .stage-next {
+      flex: 0 0 auto;
+      max-height: 28vh;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+    }
+    .stage-next[hidden] { display: none !important; }
+    .next-body {
+      min-width: 0;
+      flex: 1;
+    }
+    .next-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+    .next-text {
+      font-size: clamp(15px, 2.1vw, 24px);
+      font-weight: 600;
+      color: rgba(241, 245, 249, 0.78);
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-line;
+    }
+    .next-slide-thumb {
+      height: 72px;
+      width: auto;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+    .next-slide-thumb[hidden] { display: none !important; }
+
+    /* Modo Cintillo / OBS (ventana horizontal <= 260px o ?mode=strip) */
+    body.mode-strip .stage-shell {
+      padding: 10px 24px;
+      gap: 4px;
+    }
+    body.mode-strip .stage-top,
+    body.mode-strip .stage-next,
+    body.mode-strip .stage-marquee,
+    body.mode-strip .letrador-timer-hero,
+    body.mode-strip .letrador-timer-pill {
+      display: none !important;
+    }
+    body.mode-strip .stage-main {
+      background: transparent;
+      border: 0;
+      padding: 4px 8px;
+    }
+    body.mode-strip .main-ref {
+      margin-top: 4px;
+      font-size: clamp(12px, 1.8vw, 18px);
+      color: #e2e8f0;
+      opacity: 0.9;
+    }
+
+    /* Botón flotante para salir del modo Cintillo y volver al Monitor Púlpito */
+    .strip-exit-btn {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top, 8px));
+      right: max(12px, env(safe-area-inset-right, 12px));
+      z-index: 40;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+    .strip-exit-btn:hover,
+    .strip-exit-btn:focus-visible {
+      opacity: 1;
+      background: rgba(30, 41, 59, 0.96);
+    }
+    body.mode-strip .strip-exit-btn {
+      display: inline-flex;
+    }
+    body.bg-transparent .strip-exit-btn,
+    body.bg-chroma .strip-exit-btn {
+      opacity: 0;
+    }
+    body.bg-transparent:hover .strip-exit-btn,
+    body.bg-chroma:hover .strip-exit-btn {
+      opacity: 0.9;
+    }
+
+    /* Overlay de emparejamiento Apple TV (PIN 4 dígitos en LAN) */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(9, 13, 22, 0.98);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .pin-overlay[hidden] { display: none !important; }
+    .pin-card {
+      width: min(440px, 100%);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 26px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .pin-card h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .pin-card p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+    .pin-boxes {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pin-digit {
+      width: 58px;
+      height: 70px;
+      border-radius: 12px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(2, 6, 23, 0.85);
+      color: #f8fafc;
+      font: inherit;
+      font-size: 32px;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pin-digit:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+    .pin-err {
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f87171;
+      margin-bottom: 14px;
+    }
+    .pin-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .pin-btn-primary {
+      appearance: none;
+      border: 0;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .pin-btn-primary:hover { background: #1d4ed8; }
+    .pin-btn-sec {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="pin-overlay" id="pinOverlay" hidden>
+    <form class="pin-card" id="pinForm" autocomplete="off">
+      <h1>Vincular Monitor de Púlpito</h1>
+      <p>Ingresa el código de <strong>4 dígitos</strong> que aparece ahora en la pantalla de la Computadora Principal.</p>
+      <div class="pin-boxes">
+        <input class="pin-digit" id="pinD0" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Dígito 1" required />
+        <input class="pin-digit" id="pinD1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Dígito 2" required />
+        <input class="pin-digit" id="pinD2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Dígito 3" required />
+        <input class="pin-digit" id="pinD3" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Dígito 4" required />
+      </div>
+      <div class="pin-err" id="pinError"></div>
+      <div class="pin-actions">
+        <button type="submit" class="pin-btn-primary" id="btnPinSubmit">Conectar</button>
+        <button type="button" class="pin-btn-sec" id="btnPinRetry">Solicitar nuevo código</button>
+      </div>
+    </form>
+  </div>
+  <button type="button" class="strip-exit-btn" id="btnExitStrip" title="Volver al Monitor de Púlpito">↩ Monitor Púlpito</button>
+  <div class="stage-shell" id="shell">
+    <header class="stage-top">
+      <div class="stage-top-left">
+        <span class="kind-pill" id="kindPill" data-kind="">EN VIVO</span>
+        <span class="stage-title" id="stageTitle">Monitor de Púlpito</span>
+      </div>
+      <div class="stage-top-right">
+        <button type="button" class="tool-btn" id="connBadge" title="Estado de enlace en vivo (toca para sincronizar)" style="display:inline-flex;align-items:center;gap:5px;">
+          <span id="connDot" style="width:7px;height:7px;border-radius:999px;background:#f59e0b;display:inline-block;"></span>
+          <span id="connLabel">Conectando</span>
+        </button>
+        <span class="stage-clock" id="stageClock">--:--</span>
+        <button type="button" class="tool-btn" id="btnToggleMode" title="Cambiar entre Monitor de Púlpito y Cintillo">Cintillo</button>
+        <button type="button" class="tool-btn" id="btnFullscreen" title="Pantalla completa">⛶</button>
+      </div>
+    </header>
+
+    <div class="stage-marquee" id="stageMarquee" hidden></div>
+
+    <div class="letrador-timer-hero" id="letradorTimerHero" data-urgent="0" hidden>
+      <div class="letrador-timer-hero-label" id="letradorTimerHeroLabel" hidden></div>
+      <div class="letrador-timer-hero-value" id="letradorTimerHeroValue">00:00</div>
+    </div>
+
+    <main class="stage-main" id="stageMain">
+      <span id="letradorTimerPill" class="kind-pill letrador-timer-pill" data-corner="top-right" hidden>00:00</span>
+      <img id="slideLiveImg" class="slide-live-img" alt="Diapositiva en vivo" hidden />
+      <div id="mainText" class="is-idle">Esperando texto...</div>
+      <div id="mainRef" class="main-ref" hidden></div>
+    </main>
+
+    <section class="stage-next" id="stageNext" hidden>
+      <div class="next-body">
+        <div class="next-label" id="nextLabel">Siguiente</div>
+        <div class="next-text" id="nextText"></div>
+      </div>
+      <img id="nextSlideThumb" class="next-slide-thumb" alt="Siguiente diapositiva" hidden />
+    </section>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const bgParam = (params.get("bg") || "").toLowerCase();
+    if (bgParam === "transparent") document.body.classList.add("bg-transparent");
+    else if (bgParam === "chroma") document.body.classList.add("bg-chroma");
+
+    const modeParam = (params.get("mode") || "").toLowerCase();
+    let forcedMode = modeParam === "strip" || modeParam === "stage" ? modeParam : "";
+
+    const shell = document.getElementById("shell");
+    const kindPill = document.getElementById("kindPill");
+    const stageTitle = document.getElementById("stageTitle");
+    const stageClock = document.getElementById("stageClock");
+    const stageMarquee = document.getElementById("stageMarquee");
+    const stageMain = document.getElementById("stageMain");
+    const slideLiveImg = document.getElementById("slideLiveImg");
+    const mainText = document.getElementById("mainText");
+    const mainRef = document.getElementById("mainRef");
+    const stageNext = document.getElementById("stageNext");
+    const nextLabel = document.getElementById("nextLabel");
+    const nextText = document.getElementById("nextText");
+    const nextSlideThumb = document.getElementById("nextSlideThumb");
+    const btnToggleMode = document.getElementById("btnToggleMode");
+    const btnExitStrip = document.getElementById("btnExitStrip");
+    const btnFullscreen = document.getElementById("btnFullscreen");
+
+    let lastState = null;
+
+    function isStripMode() {
+      if (forcedMode === "strip") return true;
+      if (forcedMode === "stage") return false;
+      return window.innerHeight <= 260;
+    }
+
+    function syncLayoutMode() {
+      const strip = isStripMode();
+      document.body.classList.toggle("mode-strip", strip);
+      if (btnToggleMode) btnToggleMode.textContent = strip ? "Monitor Púlpito" : "Cintillo";
+      if (lastState) fitMainText();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      if (stageClock) stageClock.textContent = `${hh}:${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    function fitMainText() {
+      if (!mainText || mainText.hidden || !stageMain) return;
+      const cs = getComputedStyle(stageMain);
+      const padTop = parseFloat(cs.paddingTop) || 12;
+      const padBot = parseFloat(cs.paddingBottom) || 12;
+      const padLeft = parseFloat(cs.paddingLeft) || 18;
+      const padRight = parseFloat(cs.paddingRight) || 18;
+      const availW = Math.max(120, stageMain.clientWidth - padLeft - padRight);
+      const refH = mainRef.hidden ? 0 : (Math.ceil(mainRef.getBoundingClientRect().height || mainRef.offsetHeight) + 14);
+      const availH = Math.max(40, stageMain.clientHeight - padTop - padBot - refH - 12);
+      let lo = isStripMode() ? 14 : 18;
+      let hi = isStripMode() ? Math.min(availH, 72) : Math.min(availH, 160);
+      if (hi < lo) hi = lo;
+      let best = lo;
+      mainText.classList.remove("allow-emergency-wrap");
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        mainText.style.fontSize = mid + "px";
+        const boxH = Math.max(mainText.scrollHeight, Math.ceil(mainText.getBoundingClientRect().height));
+        const boxW = Math.max(mainText.scrollWidth, Math.ceil(mainText.getBoundingClientRect().width));
+        if (boxH <= availH && boxW <= availW + 2) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      mainText.style.fontSize = best + "px";
+      if (Math.max(mainText.scrollWidth, Math.ceil(mainText.getBoundingClientRect().width)) > availW + 2) {
+        mainText.classList.add("allow-emergency-wrap");
+      }
+    }
+
+    const KIND_LABELS = {
+      bible: "BIBLIA",
+      song: "CANCIÓN",
+      outline: "BOSQUEJO",
+      slide: "DIAPOSITIVA",
+      note: "NOTA",
+    };
+
+    function render(state) {
+      if (!state) return;
+      lastState = state;
+      const isBlackout = Boolean(state.blackout);
+      const kind = String(state.stageKind || (state.ref ? "bible" : (state.presType === "slide" ? "slide" : ""))).toLowerCase();
+      kindPill.dataset.kind = isBlackout ? "blackout" : kind;
+      kindPill.textContent = isBlackout ? "⬛ PANTALLA NEGRA" : (KIND_LABELS[kind] || "EN VIVO");
+
+      const titleTxt = state.stageTitle || state.presTitle || state.ref || "Monitor de Púlpito";
+      stageTitle.textContent = titleTxt;
+
+      if (state.anuncio && !(isStripMode() && isBlackout)) {
+        stageMarquee.textContent = `📢 ${state.anuncio}`;
+        stageMarquee.hidden = false;
+      } else {
+        stageMarquee.textContent = "";
+        stageMarquee.hidden = true;
+      }
+
+      if (isStripMode() && isBlackout) {
+        slideLiveImg.hidden = true;
+        mainText.textContent = "";
+        mainRef.textContent = "";
+        mainRef.hidden = true;
+        stageNext.hidden = true;
+        return;
+      }
+
+      const hasSlide = state.presType === "slide" && Boolean((state.presUrl || "").trim()) && !isStripMode();
+      if (hasSlide) {
+        slideLiveImg.src = state.presUrl;
+        slideLiveImg.hidden = false;
+        mainText.hidden = true;
+        mainRef.hidden = true;
+      } else {
+        slideLiveImg.hidden = true;
+        slideLiveImg.removeAttribute("src");
+        mainText.hidden = false;
+        const txt = String(state.text || "").trim();
+        if (txt) {
+          mainText.classList.remove("is-idle");
+          mainText.textContent = state.mayus === "1" ? txt.toUpperCase() : txt;
+        } else {
+          mainText.classList.add("is-idle");
+          mainText.textContent = "Esperando texto...";
+        }
+        if (txt && state.ref) {
+          mainRef.textContent = state.ref;
+          mainRef.hidden = false;
+        } else {
+          mainRef.textContent = "";
+          mainRef.hidden = true;
+        }
+      }
+
+      const hasNext = !isStripMode() && Boolean((state.nextText || "").trim() || (state.nextSlideUrl || "").trim() || (state.nextRef || "").trim());
+      if (hasNext) {
+        nextLabel.textContent = state.nextRef ? `Siguiente · ${state.nextRef}` : "Siguiente";
+        nextText.textContent = state.nextText || (state.nextSlideUrl ? state.nextRef : "");
+        if (state.nextSlideUrl) {
+          nextSlideThumb.src = state.nextSlideUrl;
+          nextSlideThumb.hidden = false;
+        } else {
+          nextSlideThumb.hidden = true;
+          nextSlideThumb.removeAttribute("src");
+        }
+        stageNext.hidden = false;
+      } else {
+        stageNext.hidden = true;
+      }
+
+      requestAnimationFrame(fitMainText);
+    }
+
+    if (btnToggleMode) {
+      btnToggleMode.addEventListener("click", () => {
+        forcedMode = isStripMode() ? "stage" : "strip";
+        syncLayoutMode();
+      });
+    }
+    if (btnExitStrip) {
+      btnExitStrip.addEventListener("click", () => {
+        forcedMode = "stage";
+        syncLayoutMode();
+      });
+    }
+    if (btnFullscreen) {
+      btnFullscreen.addEventListener("click", () => {
+        const root = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const req = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (req) req.call(root).catch(() => {});
+        } else {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) ex.call(document).catch(() => {});
+        }
+      });
+    }
+
+    const layoutRo = new ResizeObserver(syncLayoutMode);
+    layoutRo.observe(document.body);
+    if (stageMain) layoutRo.observe(stageMain);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (lastState) requestAnimationFrame(fitMainText);
+      }).catch(() => {});
+    }
+    syncLayoutMode();
+
+    function handleShutdown() {
+      try { window.close(); } catch (err) {}
+    }
+
+    const LETRADOR_TOKEN_KEY = "proyekmedia_letrador_token";
+    const pinOverlay = document.getElementById("pinOverlay");
+    const pinForm = document.getElementById("pinForm");
+    const pinInputs = [
+      document.getElementById("pinD0"),
+      document.getElementById("pinD1"),
+      document.getElementById("pinD2"),
+      document.getElementById("pinD3"),
+    ];
+    const pinError = document.getElementById("pinError");
+    const btnPinRetry = document.getElementById("btnPinRetry");
+
+    let liveStarted = false;
+    let liveEventSource = null;
+    let sseReconnectTimer = null;
+    let lastSseActivityAt = 0;
+    let lastAppliedSig = "";
+    let wakeLockSentinel = null;
+    let activePairId = "";
+
+    const connBadge = document.getElementById("connBadge");
+    const connDot = document.getElementById("connDot");
+    const connLabel = document.getElementById("connLabel");
+    const letradorTimerPill = document.getElementById("letradorTimerPill");
+    const letradorTimerHero = document.getElementById("letradorTimerHero");
+    const letradorTimerHeroLabel = document.getElementById("letradorTimerHeroLabel");
+    const letradorTimerHeroValue = document.getElementById("letradorTimerHeroValue");
+    let lastHeroLayoutSig = "";
+
+    function setConnUi(ok, label) {
+      if (connDot) connDot.style.background = ok ? "#22c55e" : "#f59e0b";
+      if (connLabel) connLabel.textContent = label || (ok ? "En vivo" : "Reconectando");
+    }
+
+    async function keepScreenAwake() {
+      try {
+        if ("wakeLock" in navigator && !wakeLockSentinel && document.visibilityState === "visible") {
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+          wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+        }
+      } catch (e) {}
+    }
+
+    function formatTimerClock(ms, showZero = true) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const mm = String(m).padStart(2, "0");
+      const ss = String(s).padStart(2, "0");
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function normalizeLetradorCorner(val) {
+      return ["top-left", "top-right", "bottom-left", "bottom-right"].includes(val) ? val : "top-right";
+    }
+
+    function clearStageMainSafeZone() {
+      const changed = Boolean(stageMain.style.paddingTop || stageMain.style.paddingBottom);
+      stageMain.style.paddingTop = "";
+      stageMain.style.paddingBottom = "";
+      return changed;
+    }
+
+    function updateLetradorTimer() {
+      if (!letradorTimerPill || !lastState) return;
+      const mode = String(lastState.timerMode || "off");
+      const target = lastState.timerTarget === "letrador" ? "letrador" : "visor";
+      if (!mode || mode === "off" || target !== "letrador") {
+        const wasHeroVisible = letradorTimerHero && !letradorTimerHero.hidden;
+        const padCleared = clearStageMainSafeZone();
+        letradorTimerPill.hidden = true;
+        if (letradorTimerHero) letradorTimerHero.hidden = true;
+        lastHeroLayoutSig = "";
+        if (wasHeroVisible || padCleared) requestAnimationFrame(fitMainText);
+        return;
+      }
+      let display = "";
+      let urgent = false;
+      if (mode === "clock") {
+        const now = new Date();
+        const use24 = lastState.timerClock24h === "1" || lastState.timerClock24h === true;
+        display = now.toLocaleTimeString(use24 ? "es-SV" : "en-US", { hour: use24 ? "2-digit" : "numeric", minute: "2-digit", second: "2-digit", hour12: !use24 });
+      } else if (mode === "countdown") {
+        const rem = lastState.timerRunning
+          ? Math.max(0, Number(lastState.timerTargetTs || 0) - Date.now())
+          : Math.max(0, Number(lastState.timerPausedMs || 0));
+        display = formatTimerClock(rem);
+        urgent = rem <= 10000;
+      } else if (mode === "stopwatch") {
+        const elap = lastState.timerRunning
+          ? Math.max(0, Date.now() - Number(lastState.timerStartTs || Date.now()))
+          : Math.max(0, Number(lastState.timerPausedMs || 0));
+        display = formatTimerClock(elap);
+      }
+      if (!display) {
+        const padCleared = clearStageMainSafeZone();
+        letradorTimerPill.hidden = true;
+        if (letradorTimerHero) letradorTimerHero.hidden = true;
+        if (padCleared) requestAnimationFrame(fitMainText);
+        return;
+      }
+      const lbl = String(lastState.timerLabel || "").trim();
+      const rawPct = Number(lastState.timerSizePct ?? 100);
+      const tScale = Math.max(0.6, Math.min(1.7, (Number.isFinite(rawPct) ? rawPct : 100) / 100));
+      const placement = lastState.timerPlacement === "center" ? "center" : "corner";
+      const corner = normalizeLetradorCorner(lastState.timerCorner);
+
+      if (placement === "center" && letradorTimerHero && !isStripMode()) {
+        const padCleared = clearStageMainSafeZone();
+        letradorTimerPill.hidden = true;
+        letradorTimerHero.dataset.urgent = urgent ? "1" : "0";
+        letradorTimerHero.style.padding = `${Math.round(11 * tScale)}px ${Math.round(20 * tScale)}px`;
+        if (letradorTimerHeroLabel) {
+          letradorTimerHeroLabel.textContent = lbl;
+          letradorTimerHeroLabel.hidden = !lbl;
+          letradorTimerHeroLabel.style.fontSize = `${Math.max(10, Math.round(14 * tScale))}px`;
+        }
+        if (letradorTimerHeroValue) {
+          letradorTimerHeroValue.textContent = display;
+          letradorTimerHeroValue.style.fontSize = `${Math.max(24, Math.round(46 * tScale))}px`;
+        }
+        const wasHidden = letradorTimerHero.hidden;
+        letradorTimerHero.hidden = false;
+        const heroSig = `center:${tScale}:${lbl ? 1 : 0}`;
+        if (wasHidden || padCleared || heroSig !== lastHeroLayoutSig) {
+          lastHeroLayoutSig = heroSig;
+          requestAnimationFrame(fitMainText);
+        }
+      } else {
+        const wasHeroVisible = letradorTimerHero && !letradorTimerHero.hidden;
+        if (letradorTimerHero) letradorTimerHero.hidden = true;
+        letradorTimerPill.textContent = lbl ? `${lbl}: ${display}` : display;
+        letradorTimerPill.dataset.urgent = urgent ? "1" : "0";
+        letradorTimerPill.dataset.corner = corner;
+        letradorTimerPill.style.fontSize = `${Math.max(9, Math.round(16 * tScale))}px`;
+        letradorTimerPill.style.padding = `${Math.max(3, Math.round(6 * tScale))}px ${Math.max(8, Math.round(14 * tScale))}px`;
+        letradorTimerPill.hidden = false;
+
+        if (!isStripMode()) {
+          const pillH = Math.ceil(letradorTimerPill.offsetHeight || 28) + 24;
+          if (corner.startsWith("top-")) {
+            stageMain.style.paddingTop = pillH + "px";
+            stageMain.style.paddingBottom = "12px";
+          } else {
+            stageMain.style.paddingTop = "12px";
+            stageMain.style.paddingBottom = pillH + "px";
+          }
+          const cornerSig = `corner:${corner}:${tScale}:${pillH}`;
+          if (wasHeroVisible || cornerSig !== lastHeroLayoutSig) {
+            lastHeroLayoutSig = cornerSig;
+            requestAnimationFrame(fitMainText);
+          }
+        } else {
+          const padCleared = clearStageMainSafeZone();
+          lastHeroLayoutSig = "";
+          if (wasHeroVisible || padCleared) requestAnimationFrame(fitMainText);
+        }
+      }
+    }
+    setInterval(updateLetradorTimer, 250);
+
+    function applyIfNew(st) {
+      if (!st || typeof st !== "object") return;
+      if (st._shutdown) return handleShutdown();
+      if (Object.keys(st).length <= 1) return;
+      const sig = `${st._bootId || ""}:${st._seq || 0}`;
+      if (sig !== ":" && sig === lastAppliedSig) {
+        lastState = st;
+        return;
+      }
+      lastAppliedSig = sig;
+      render(st);
+      updateLetradorTimer();
+    }
+
+    function fetchLiveState() {
+      return fetch(`/api/live_state?role=letrador&ts=${Date.now()}`, { cache: "no-store" })
+        .then(r => r.json())
+        .then(st => {
+          setConnUi(true, "En vivo");
+          applyIfNew(st);
+        })
+        .catch(() => {
+          setConnUi(false, "Sin señal");
+        });
+    }
+
+    function openSseStream() {
+      if (sseReconnectTimer) {
+        clearTimeout(sseReconnectTimer);
+        sseReconnectTimer = null;
+      }
+      if (liveEventSource) {
+        try { liveEventSource.close(); } catch (e) {}
+        liveEventSource = null;
+      }
+      try {
+        liveEventSource = new EventSource("/api/stage/stream");
+        lastSseActivityAt = Date.now();
+        liveEventSource.onopen = () => {
+          lastSseActivityAt = Date.now();
+          setConnUi(true, "En vivo");
+          fetchLiveState();
+        };
+        liveEventSource.onmessage = ev => {
+          lastSseActivityAt = Date.now();
+          setConnUi(true, "En vivo");
+          try {
+            const data = JSON.parse(ev.data);
+            applyIfNew(data);
+          } catch (err) {}
+        };
+        liveEventSource.onerror = () => {
+          setConnUi(false, "Reconectando");
+          try { liveEventSource.close(); } catch (e) {}
+          liveEventSource = null;
+          if (!sseReconnectTimer) {
+            sseReconnectTimer = setTimeout(openSseStream, 1200);
+          }
+        };
+      } catch (e) {
+        setConnUi(false, "Reconectando");
+      }
+    }
+
+    function startLiveSync() {
+      if (liveStarted) return;
+      liveStarted = true;
+      if (pinOverlay) pinOverlay.hidden = true;
+      keepScreenAwake();
+
+      const LETRADOR_ALIVE_KEY = "proyekmedia_letrador_alive";
+      let letradorAliveTimer = null;
+      const markLetradorAlive = () => {
+        try { localStorage.setItem(LETRADOR_ALIVE_KEY, String(Date.now())); } catch (e) {}
+      };
+      const clearLetradorAlive = () => {
+        clearInterval(letradorAliveTimer);
+        letradorAliveTimer = null;
+        try { localStorage.removeItem(LETRADOR_ALIVE_KEY); } catch (e) {}
+        try { ch.postMessage({ type: "LETRADOR_BYE" }); } catch (e) {}
+        try { fetch("/api/live_state?role=letrador_bye", { keepalive: true, cache: "no-store" }).catch(() => {}); } catch (e) {}
+      };
+
+      const ch = new BroadcastChannel("proyekmedia_stage");
+      ch.onmessage = e => {
+        if (e.data && e.data.type === "APP_SHUTDOWN") return handleShutdown();
+        if (e.data && e.data.type === "LETRADOR_PING") {
+          markLetradorAlive();
+          try { ch.postMessage({ type: "LETRADOR_PONG" }); } catch (err) {}
+          return;
+        }
+        if (e.data && e.data.type === "STATE") applyIfNew(e.data.payload);
+      };
+      markLetradorAlive();
+      letradorAliveTimer = setInterval(markLetradorAlive, 1200);
+      window.addEventListener("pagehide", clearLetradorAlive);
+      window.addEventListener("beforeunload", clearLetradorAlive);
+      try { ch.postMessage({ type: "LETRADOR_PONG" }); } catch (e) {}
+      window.addEventListener("storage", e => {
+        if (e.key === "proyekmedia_shutdown") return handleShutdown();
+        if (e.key === "proyekmedia_live_state" && e.newValue) {
+          try { applyIfNew(JSON.parse(e.newValue)); } catch (err) {}
+        }
+      });
+
+      fetchLiveState();
+      openSseStream();
+
+      // Respaldo híbrido anti-congelamiento Safari iPad:
+      // 1) Si SSE cayó o lleva >7s sin latido, fuerza re-fetch y reconexión.
+      // 2) Refresco periódico de /api/live_state cada 1.5s si SSE no está abierto (o cada 3s siempre).
+      let pollTick = 0;
+      setInterval(() => {
+        pollTick += 1;
+        const sseOpen = Boolean(liveEventSource && liveEventSource.readyState === 1);
+        const staleSse = sseOpen && (Date.now() - lastSseActivityAt > 8500);
+        if (staleSse) {
+          openSseStream();
+        }
+        if (!sseOpen || staleSse || (pollTick % 2 === 0)) {
+          fetchLiveState();
+        }
+      }, 1500);
+
+      const forceResync = () => {
+        keepScreenAwake();
+        fetchLiveState();
+        if (!liveEventSource || liveEventSource.readyState !== 1) {
+          openSseStream();
+        }
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") forceResync();
+      });
+      window.addEventListener("pageshow", forceResync);
+      window.addEventListener("focus", forceResync);
+      window.addEventListener("online", forceResync);
+      window.addEventListener("touchstart", keepScreenAwake, { passive: true });
+      connBadge?.addEventListener("click", () => {
+        setConnUi(false, "Sincronizando");
+        openSseStream();
+        fetchLiveState();
+      });
+
+      try {
+        const s = localStorage.getItem("proyekmedia_live_state");
+        if (s) applyIfNew(JSON.parse(s));
+      } catch (e) {}
+    }
+
+    async function requestNewPairCode() {
+      if (pinError) pinError.textContent = "";
+      pinInputs.forEach(inp => { if (inp) inp.value = ""; });
+      try {
+        const res = await fetch("/api/auth/pair/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.pair_id) {
+          activePairId = data.pair_id;
+          if (pinInputs[0]) pinInputs[0].focus();
+        } else if (pinError) {
+          pinError.textContent = data.error || "No se pudo solicitar el código.";
+        }
+      } catch (e) {
+        if (pinError) pinError.textContent = "Error de red al solicitar código.";
+      }
+    }
+
+    async function submitPairPin() {
+      const pin = pinInputs.map(inp => (inp ? inp.value : "")).join("").replace(/\D+/g, "");
+      if (pin.length !== 4) {
+        if (pinError) pinError.textContent = "Ingresa los 4 dígitos del código.";
+        return;
+      }
+      if (!activePairId) await requestNewPairCode();
+      if (pinError) pinError.textContent = "";
+      try {
+        const res = await fetch("/api/auth/pair/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pair_id: activePairId, pin }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.token) {
+          setStoredToken(data.token);
+          startLiveSync();
+          return;
+        }
+        if (pinError) pinError.textContent = data.error || "Código incorrecto.";
+        pinInputs.forEach(inp => { if (inp) inp.value = ""; });
+        if (pinInputs[0]) pinInputs[0].focus();
+        if (res.status === 410 || res.status === 429 || res.status === 403) activePairId = "";
+      } catch (e) {
+        if (pinError) pinError.textContent = "Error de conexión con la Computadora Principal.";
+      }
+    }
+
+    pinInputs.forEach((inp, idx) => {
+      if (!inp) return;
+      inp.addEventListener("input", () => {
+        const digits = inp.value.replace(/\D+/g, "");
+        if (digits.length > 1) {
+          digits.slice(0, 4).split("").forEach((d, k) => {
+            if (pinInputs[k]) pinInputs[k].value = d;
+          });
+          if (digits.length >= 4) submitPairPin();
+          return;
+        }
+        inp.value = digits;
+        if (digits && idx < 3 && pinInputs[idx + 1]) {
+          pinInputs[idx + 1].focus();
+        } else if (digits && idx === 3 && pinInputs.every(x => x && x.value.length === 1)) {
+          submitPairPin();
+        }
+      });
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Backspace" && !inp.value && idx > 0 && pinInputs[idx - 1]) {
+          pinInputs[idx - 1].focus();
+        }
+      });
+    });
+
+    if (pinForm) {
+      pinForm.addEventListener("submit", e => {
+        e.preventDefault();
+        submitPairPin();
+      });
+    }
+    if (btnPinRetry) {
+      btnPinRetry.addEventListener("click", () => requestNewPairCode());
+    }
+
+    (async function checkAuthAndStart() {
+      try {
+        const sp = new URLSearchParams(location.search);
+        const urlTok = (sp.get("token") || "").trim();
+        if (urlTok) {
+          setStoredToken(urlTok);
+          sp.delete("token");
+          const qs = sp.toString();
+          try { history.replaceState(null, "", location.pathname + (qs ? `?${qs}` : "")); } catch (e) {}
+        }
+        const tok = getStoredToken();
+        const res = await fetch("/api/auth/letrador-status", {
+          headers: tok ? { "X-ProyekMedia-Token": tok } : {},
+        });
+        const st = await res.json().catch(() => ({}));
+        if (!res.ok || st.authorized !== false) {
+          startLiveSync();
+          return;
+        }
+        setStoredToken("");
+        if (pinOverlay) pinOverlay.hidden = false;
+        await requestNewPairCode();
+      } catch (e) {
+        startLiveSync();
+      }
+    })();
+  </script>
+</body>
+</html>

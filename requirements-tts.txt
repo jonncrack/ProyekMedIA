@@ -1,0 +1,12 @@
+# Dependencias del subproceso offline de voz bíblica (.venv_tts, Python 3.12+)
+pocket-tts==4.0.1
+torch==2.15.0
+safetensors==0.8.0
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+sentencepiece==0.2.3
+numpy==2.5.5
+scipy==1.18.1
+einops==0.8.2
+pydantic==2.14.3
+PyYAML==6.0.3

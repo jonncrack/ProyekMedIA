@@ -1,0 +1,14 @@
+<svg viewBox="0 0 512 512" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" rx="116" fill="#0A1936"/>
+  <!-- Pantalla trasera (Visor remoto) -->
+  <rect x="112" y="90" width="330" height="234" rx="42" fill="none" stroke="#60A5FA" stroke-width="18" opacity="0.48"/>
+  <!-- Pantalla principal frontal -->
+  <rect x="64" y="138" width="341" height="256" rx="48" fill="#0F2552" stroke="#93C5FD" stroke-width="24"/>
+  <!-- Cruz luminosa -->
+  <line x1="202" y1="152" x2="202" y2="381" stroke="#FBBF24" stroke-width="24" stroke-linecap="round"/>
+  <line x1="77" y1="240" x2="392" y2="240" stroke="#FBBF24" stroke-width="24" stroke-linecap="round"/>
+  <!-- Bloque de escena activa -->
+  <rect x="234" y="272" width="128" height="80" rx="20" fill="#38BDF8"/>
+  <!-- Destello IA 4 puntas -->
+  <path d="M432 64 L442 86 L464 96 L442 106 L432 128 L422 106 L400 96 L422 86 Z" fill="#FBBF24"/>
+</svg>

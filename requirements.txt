@@ -1,0 +1,9 @@
+# Dependencias del servidor principal ProyekMedIA (Python 3.9+)
+beautifulsoup4==4.15.0
+PyMuPDF==1.26.5
+pillow==11.3.0
+python-pptx==1.0.2
+
+# Opcionales: respaldo de renderizado PPTX sin Chrome y suite E2E / verificación fonética
+playwright==1.60.0
+faster-whisper==1.2.1

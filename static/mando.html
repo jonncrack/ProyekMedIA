@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Mando Remoto — ProyekMedIA</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand/proyekmedia-icon-dark.svg" />
+  <link rel="stylesheet" href="/static/fonts/fonts.css" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #172033;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --brand: #2563eb;
+      --brand-soft: rgba(37, 99, 235, 0.18);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.16);
+      --warn: #d97706;
+      --ok: #10b981;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-text-size-adjust: 100%;
+      overflow: hidden;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+
+    .mando-shell {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100dvh;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding-top: env(safe-area-inset-top);
+      background: var(--bg);
+    }
+
+    /* TOP HUD + LIVE ACTIONS */
+    .live-hud {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+    }
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #64748b;
+      flex-shrink: 0;
+    }
+    .hud-dot.ok { background: var(--ok); }
+    .hud-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+    .hud-top-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .chip-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .chip-btn[aria-pressed="true"], .chip-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .chip-btn.danger-active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    .hud-preview {
+      background: #060a14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hud-now {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hud-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .hud-meta-row span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-step-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .step-btn {
+      height: 46px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .step-btn.primary {
+      background: var(--brand);
+      border-color: var(--brand);
+    }
+    .step-btn:active { transform: scale(0.98); }
+
+    .hud-quick-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .q-btn {
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .q-btn.warn {
+      background: var(--danger-soft);
+      border-color: rgba(220, 38, 38, 0.45);
+      color: #fca5a5;
+    }
+    .q-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .hud-sliders {
+      background:
+        linear-gradient(transparent calc(100% - 22px), #0d1526 100%) local,
+        radial-gradient(farthest-side at 50% 100%, rgba(56, 189, 248, 0.28), transparent) scroll bottom / 100% 14px no-repeat,
+        #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: min(46vh, 380px);
+      overflow-y: auto;
+      scroll-padding-bottom: 16px;
+    }
+    .hud-sliders[hidden] { display: none; }
+    .chip-btn.green-active {
+      background: #047857;
+      border-color: #34d399;
+      color: #ffffff;
+    }
+    .chip-btn.gold-active {
+      background: #fbbf24;
+      border-color: #fde68a;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .m-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+    }
+    .m-btn.gold-active {
+      background: #fbbf24;
+      border-color: #fde68a;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .m-zoom-grid9 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .hist-chip {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .hist-chip.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slider-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--brand); height: 24px; margin: 0; }
+
+    /* MAIN SCROLLABLE TAB BODY */
+    .mando-main {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-pane { display: flex; flex-direction: column; gap: 10px; }
+    .tab-pane[hidden] { display: none; }
+
+    .panel-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-flex { display: flex; gap: 8px; align-items: center; }
+    .row-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .m-input, .m-select, .m-textarea {
+      width: 100%;
+      background: #0b1222;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 14px;
+      min-height: 42px;
+      min-width: 0;
+    }
+    .m-select {
+      padding-right: 28px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .m-textarea { min-height: 68px; resize: vertical; }
+    .m-btn {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .m-btn.brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .m-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .m-btn.sm { min-height: 36px; padding: 0 10px; font-size: 12px; }
+
+    .item-list { display: flex; flex-direction: column; gap: 8px; }
+    .tap-card {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tap-card.active {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .tap-card.hidden-tag {
+      opacity: 0.45;
+      border-style: dashed;
+    }
+    .tap-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .tap-card-body {
+      font-size: 13.5px;
+      color: var(--text);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    /* MEDIA / SLIDE THUMBNAIL GRID */
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .m-thumb {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+    }
+    .m-thumb.active {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35);
+    }
+    .m-thumb-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+    .m-thumb-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .m-thumb-badge {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      background: rgba(2, 6, 23, 0.78);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .m-thumb-name {
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    /* SUB-PILLS */
+    .sub-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .sub-pills--4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    @media (max-width: 440px) {
+      .sub-pills--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .sub-pill {
+      min-height: 38px;
+      padding: 4px 8px;
+      min-width: 0;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sub-pill.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    /* BOTTOM TAB BAR */
+    .tab-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      gap: 2px;
+      z-index: 20;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      padding: 6px 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      min-height: 48px;
+    }
+    .tab-btn.active {
+      color: #60a5fa;
+      background: rgba(37, 99, 235, 0.12);
+    }
+    .tab-ico { font-size: 17px; line-height: 1; }
+
+    /* AUTH OVERLAY & TOAST */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.94);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-overlay[hidden] { display: none; }
+    .auth-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: min(92vw, 380px);
+      pointer-events: none;
+    }
+    .toast-pill {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast-pill.err { background: #7f1d1d; border-color: #dc2626; }
+    .empty-msg { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 8px; }
+  </style>
+</head>
+<body>
+  <div class="mando-shell">
+    <header class="live-hud">
+      <div class="hud-top-row">
+        <div class="hud-brand">
+          <span id="hudConnDot" class="hud-dot"></span>
+          <span id="hudStageTitle" class="hud-title">ProyekMedIA Mando</span>
+        </div>
+        <div class="hud-top-btns">
+          <button type="button" class="chip-btn danger-active" id="btnReturnBg" title="Quitar YouTube o diapositiva y volver al fondo" hidden>✖ Quitar</button>
+          <button type="button" class="chip-btn green-active" id="btnHudAudioTarget" hidden title="Cambiar destino de audio (Principal vs Aquí)">🖥️ Principal</button>
+          <button type="button" class="chip-btn" id="btnHudSettings">🎛️ Ajustes</button>
+        </div>
+      </div>
+
+      <div class="hud-preview">
+        <div id="hudNowText" class="hud-now">Sin texto en pantalla</div>
+        <div class="hud-meta-row">
+          <span id="hudNowRef">Listo para proyectar</span>
+          <span id="hudNextHint"></span>
+        </div>
+      </div>
+
+      <div class="hud-step-row">
+        <button type="button" class="step-btn" id="btnStepPrev">⏮ Anterior</button>
+        <button type="button" class="step-btn primary" id="btnStepNext">⏭ Siguiente</button>
+      </div>
+
+      <div class="hud-quick-row">
+        <button type="button" class="q-btn warn" id="btnClearText">🧹 Sin texto</button>
+        <button type="button" class="q-btn warn" id="btnClearMarquee">📢 Sin aviso</button>
+        <button type="button" class="q-btn" id="btnBlackout" aria-pressed="false">⬛ Negro</button>
+        <button type="button" class="q-btn" id="btnMute" aria-pressed="false">🔊 Audio</button>
+      </div>
+
+      <div id="hudSlidersBox" class="hud-sliders" hidden>
+        <div class="slider-row">
+          <div class="slider-head"><span>Iluminación de fondo</span><strong id="mandoIlumVal">51%</strong></div>
+          <input id="mandoIlumRange" type="range" min="10" max="100" value="51" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>Tamaño texto (centrado)</span><strong id="mandoTextSizeVal">100%</strong></div>
+          <input id="mandoTextSizeRange" type="range" min="40" max="100" step="2" value="100" />
+        </div>
+        <div class="row-grid-2">
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);">Transición en Visor
+            <select id="mandoAnimSelect" class="m-select" style="height:34px;font-size:12px;">
+              <option value="crossfade">Crossfade Suave</option>
+              <option value="slideUp">Deslizar Arriba</option>
+              <option value="blurCinema">Difuminar Cinema</option>
+              <option value="zoomIn">Zoom Sutil</option>
+              <option value="none">Instantáneo</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);">Velocidad
+            <select id="mandoAnimSpeedSelect" class="m-select" style="height:34px;font-size:12px;">
+              <option value="fast">Rápida (220 ms)</option>
+              <option value="smooth">Suave (380 ms)</option>
+              <option value="elegant">Elegante (560 ms)</option>
+            </select>
+          </label>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text);">
+          <input type="checkbox" id="mandoMostrarVer" style="width:18px;height:18px;" checked />
+          <span>Mostrar versión de la Biblia</span>
+        </label>
+        <div class="slider-row" id="mandoRefSizeWrap">
+          <div class="slider-head"><span>Tamaño versión (solo Visor externo)</span><strong id="mandoRefSizeVal">100%</strong></div>
+          <input id="mandoRefSizeRange" type="range" min="80" max="200" step="5" value="100" />
+        </div>
+        <div class="row-flex">
+          <select id="mandoTtsVoiceSelect" class="m-select" aria-label="Voz Bíblica" style="height:34px;font-size:12px;flex:1;min-width:0;">
+            <option value="latam_alonso">Alonso · Latinoamérica (Recomendada)</option>
+            <option value="sv_rodrigo">Rodrigo · El Salvador</option>
+            <option value="sv_lorena">Lorena · El Salvador</option>
+            <option value="latam_dalia">Dalia · Latinoamérica</option>
+            <option value="jonn">Jonathan · El Salvador (Offline)</option>
+            <option value="lola">Lola · Latinoamérica (Offline)</option>
+          </select>
+          <input id="mandoTtsSpeed" class="m-input" type="number" min="0.75" max="1.5" step="0.05" value="1.0" style="width:70px;height:34px;font-size:12px;" title="Velocidad de voz" />
+        </div>
+        <div class="row-grid-2">
+          <button type="button" class="m-btn sm" id="btnToggleMaxTam">Auto Máx: Sí</button>
+          <button type="button" class="m-btn sm" id="btnToggleAjuste">Fondo: Llenar</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);">
+          <input type="checkbox" id="mandoBorrarTexto" style="width:18px;height:18px;" />
+          <span>Borrar texto automáticamente al cambiar fondo</span>
+        </label>
+        <div class="row-grid-2">
+          <button type="button" class="m-btn sm" id="btnMandoOpenLetrador">🎤 Púlpito</button>
+          <button type="button" class="m-btn sm" id="btnMandoOpenVisor">🖥️ Visor</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mando-main">
+      <!-- TAB 1: BIBLIA -->
+      <section id="paneBible" class="tab-pane">
+        <div class="panel-box">
+          <div class="row-flex">
+            <select id="mBibleVersion" class="m-select" aria-label="Versión bíblica" style="flex:1;min-width:0;"></select>
+            <button type="button" class="m-btn sm" id="btnBibleTts" title="Leer versículo activo">🔊 Voz</button>
+            <button type="button" class="m-btn sm" id="btnBibleTtsStop" title="Detener lectura">⏹</button>
+            <button type="button" class="m-btn sm" id="btnBibleAntifonal" aria-pressed="false" title="Modo lectura antifonal (lectura y congregación)">⚡ Antif.</button>
+          </div>
+          <div class="row-flex">
+            <input id="mBibleSearch" class="m-input" type="search" placeholder="Cita (Juan 3:16) o frase exacta..." />
+            <button type="button" class="m-btn brand" id="btnBibleSearch">Buscar</button>
+          </div>
+          <div class="sub-pills" id="mBibleTestamentFilter" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+            <button type="button" class="sub-pill active" data-testament="all">Toda</button>
+            <button type="button" class="sub-pill" data-testament="AT">A.T.</button>
+            <button type="button" class="sub-pill" data-testament="NT">N.T.</button>
+          </div>
+          <div class="row-grid-2">
+            <select id="mBibleBook" class="m-select" aria-label="Libro"></select>
+            <select id="mBibleChapter" class="m-select" aria-label="Capítulo"></select>
+          </div>
+        </div>
+        <div id="mBibleHistoryRow" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;" hidden></div>
+        <div id="mBibleList" class="item-list"></div>
+      </section>
+
+      <!-- TAB 2: CANTOS -->
+      <section id="paneSongs" class="tab-pane" hidden>
+        <div class="panel-box">
+          <div class="sub-pills" style="grid-template-columns:1fr 1fr;">
+            <button type="button" class="sub-pill active" id="btnMandoSongsAll">🎵 Todos</button>
+            <button type="button" class="sub-pill" id="btnMandoSongsCulto">⭐ Lista del Culto</button>
+          </div>
+          <div class="row-flex">
+            <input id="mSongSearch" class="m-input" type="search" placeholder="Buscar canto por título o letra..." />
+            <button type="button" class="m-btn sm" id="btnSongAddCulto" hidden title="Agregar a Lista del Culto">⭐</button>
+            <button type="button" class="m-btn sm" id="btnSongBack" hidden>← Lista</button>
+          </div>
+        </div>
+        <div id="mSongsList" class="item-list"></div>
+        <div id="mSongStanzas" class="item-list" hidden></div>
+      </section>
+
+      <!-- TAB 3: FONDOS -->
+      <section id="paneMedia" class="tab-pane" hidden>
+        <div class="panel-box">
+          <div class="row-grid-2">
+            <select id="mMediaCat" class="m-select" aria-label="Carpeta"></select>
+            <select id="mMediaType" class="m-select" aria-label="Tipo">
+              <option value="all">Videos e Imágenes</option>
+              <option value="video">Solo Videos</option>
+              <option value="image">Solo Imágenes</option>
+            </select>
+          </div>
+          <div class="row-flex">
+            <input id="mMediaSearch" class="m-input" type="search" placeholder="Filtrar fondo..." />
+            <button type="button" class="m-btn sm" id="btnMediaRandom" title="Fondo al azar">🎲 Al azar</button>
+            <button type="button" class="m-btn sm" id="btnMediaRefresh" title="Recargar">↻</button>
+          </div>
+          <div class="row-flex">
+            <input id="mMediaYtLoopInput" class="m-input" type="url" placeholder="Pegar enlace YouTube Loop de fondo..." style="font-size:12px;" />
+            <button type="button" class="m-btn sm brand" id="btnMediaYtLoopAdd">♾ Loop</button>
+          </div>
+          <div class="row-grid-2" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <button type="button" class="m-btn sm" id="btnVidPlay">▶ Play</button>
+            <button type="button" class="m-btn sm" id="btnVidPause">⏸ Pausa</button>
+            <button type="button" class="m-btn sm" id="btnVidStop">⏹ Reiniciar</button>
+          </div>
+        </div>
+        <div id="mMediaGrid" class="thumb-grid"></div>
+      </section>
+
+      <!-- TAB 4: PRESENTAR -->
+      <section id="panePresent" class="tab-pane" hidden>
+        <div class="sub-pills sub-pills--4">
+          <button type="button" class="sub-pill active" data-pres-sub="yt">▶ YouTube</button>
+          <button type="button" class="sub-pill" data-pres-sub="ytaudio">🎧 Audio</button>
+          <button type="button" class="sub-pill" data-pres-sub="slides">🖼️ Diapositivas</button>
+          <button type="button" class="sub-pill" data-pres-sub="outlines">📝 Bosquejo</button>
+        </div>
+
+        <div id="subYt" class="tab-pane">
+          <div class="panel-box">
+            <div class="row-flex">
+              <input id="mYtSearch" class="m-input" type="search" placeholder="Buscar video en YouTube..." />
+              <button type="button" class="m-btn brand" id="btnYtSearch">Buscar</button>
+              <button type="button" class="m-btn sm" id="btnYtSearchClear" title="Limpiar resultados">Limpiar</button>
+            </div>
+            <div class="row-flex">
+              <input id="mYtUrl" class="m-input" type="url" placeholder="O pega enlace / ID de YouTube..." />
+              <button type="button" class="m-btn" id="btnYtSendUrl">Enviar</button>
+            </div>
+          </div>
+          <div id="mYtResults" class="item-list"></div>
+        </div>
+
+        <div id="subYtAudio" class="tab-pane" hidden>
+          <div class="panel-box">
+            <div class="row-flex" style="justify-content:space-between;">
+              <strong id="mYtAudioNowTitle" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Sin pista de audio activa</strong>
+              <button type="button" class="m-btn sm danger" id="btnMYtAudioStop">⏹ Detener</button>
+            </div>
+            <div class="row-grid-2">
+              <button type="button" class="m-btn sm" id="btnMYtAudioPlayPause">▶ / ⏸</button>
+              <button type="button" class="m-btn sm" id="btnMYtAudioLoop" aria-pressed="true">♾ Loop: Sí</button>
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Volumen Solo Audio</span><strong id="mYtAudioVolVal">80%</strong></div>
+              <input id="mYtAudioVolRange" type="range" min="0" max="100" value="80" />
+            </div>
+            <div class="row-flex">
+              <input id="mYtAudioUrlInput" class="m-input" type="search" placeholder="Buscar o pegar enlace YT (solo audio)..." />
+              <button type="button" class="m-btn brand" id="btnMYtAudioGo">▶ Audio</button>
+            </div>
+          </div>
+          <div id="mYtAudioResults" class="item-list"></div>
+        </div>
+
+        <div id="subSlides" class="tab-pane" hidden>
+          <div class="panel-box">
+            <select id="mDeckSelect" class="m-select" aria-label="Presentación"></select>
+            <div class="row-flex" style="flex-wrap:wrap;gap:5px;">
+              <span style="font-size:11.5px;color:var(--muted);">🔎 Zoom:</span>
+              <button type="button" class="m-btn sm active" data-mzoom="1">1×</button>
+              <button type="button" class="m-btn sm" data-mzoom="1.5">1.5×</button>
+              <button type="button" class="m-btn sm" data-mzoom="2">2×</button>
+              <button type="button" class="m-btn sm" data-mzoom="2.5">2.5×</button>
+              <button type="button" class="m-btn sm" data-mzoom="3">3×</button>
+            </div>
+            <div class="m-zoom-grid9" id="mSlideZoomGrid9">
+              <button type="button" class="m-btn sm" data-mzx="12" data-mzy="12">↖</button>
+              <button type="button" class="m-btn sm" data-mzx="50" data-mzy="12">↑</button>
+              <button type="button" class="m-btn sm" data-mzx="88" data-mzy="12">↗</button>
+              <button type="button" class="m-btn sm" data-mzx="12" data-mzy="50">←</button>
+              <button type="button" class="m-btn sm active" data-mzx="50" data-mzy="50">•</button>
+              <button type="button" class="m-btn sm" data-mzx="88" data-mzy="50">→</button>
+              <button type="button" class="m-btn sm" data-mzx="12" data-mzy="88">↙</button>
+              <button type="button" class="m-btn sm" data-mzx="50" data-mzy="88">↓</button>
+              <button type="button" class="m-btn sm" data-mzx="88" data-mzy="88">↘</button>
+            </div>
+          </div>
+          <div id="mSlidesGrid" class="thumb-grid"></div>
+        </div>
+
+        <div id="subOutlines" class="tab-pane" hidden>
+          <div class="panel-box">
+            <select id="mOutlineSelect" class="m-select" aria-label="Bosquejo"></select>
+          </div>
+          <div id="mOutlinePoints" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AVISOS, NOTAS Y RELOJ -->
+      <section id="paneAvisos" class="tab-pane" hidden>
+        <div class="sub-pills" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <button type="button" class="sub-pill active" data-aviso-sub="marquees">📜 Anuncios</button>
+          <button type="button" class="sub-pill" data-aviso-sub="notes">📺 Notas</button>
+          <button type="button" class="sub-pill" data-aviso-sub="timer">🕒 Reloj</button>
+        </div>
+
+        <div id="mAvisoQuickBox" class="panel-box">
+          <strong style="font-size:13px;">Aviso rápido al instante</strong>
+          <textarea id="mQuickAvisoText" class="m-textarea" placeholder="Escribe un anuncio o aviso urgente..."></textarea>
+          <div class="row-grid-2">
+            <button type="button" class="m-btn brand" id="btnSendQuickMarquee">📜 Cintillo abajo</button>
+            <button type="button" class="m-btn" id="btnSendQuickNote">📺 Aviso grande centro</button>
+          </div>
+          <div class="slider-row" style="margin-top:4px;">
+            <div class="slider-head"><span>Velocidad del cintillo</span><strong id="mMarqueeSpeedVal">30s</strong></div>
+            <input id="mMarqueeSpeedRange" type="range" min="10" max="90" value="30" />
+          </div>
+        </div>
+
+        <div id="mSavedMarquees" class="item-list"></div>
+        <div id="mSavedNotes" class="item-list" hidden></div>
+
+        <div id="subMandoTimer" class="tab-pane" hidden>
+          <div class="panel-box">
+            <div class="row-flex" style="justify-content:space-between;">
+              <strong>🕒 Reloj y Temporizadores</strong>
+              <button type="button" class="m-btn sm danger" id="btnMTimerHide">Quitar del Visor</button>
+            </div>
+            <div class="sub-pills" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+              <button type="button" class="sub-pill active" data-mtimer-tab="clock">🕒 Reloj</button>
+              <button type="button" class="sub-pill" data-mtimer-tab="countdown">⏳ Cuenta atrás</button>
+              <button type="button" class="sub-pill" data-mtimer-tab="stopwatch">⏱ Cronómetro</button>
+            </div>
+            <input id="mTimerLabelInput" class="m-input" type="text" maxlength="48" placeholder="Etiqueta opcional (ej. Comenzamos en...)" />
+            <div class="row-grid-2">
+              <button type="button" class="m-btn sm active" data-mtimer-place="corner">↗ Esquina discreta</button>
+              <button type="button" class="m-btn sm" data-mtimer-place="center">⊞ Centro grande</button>
+            </div>
+            <div id="mandoTimerCornerGroup" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;">
+              <button type="button" class="m-btn sm" data-mtimer-corner="top-left" style="padding:0 4px;font-size:11px;">↖ Sup. Izq.</button>
+              <button type="button" class="m-btn sm active" data-mtimer-corner="top-right" style="padding:0 4px;font-size:11px;">↗ Sup. Der.</button>
+              <button type="button" class="m-btn sm" data-mtimer-corner="bottom-left" style="padding:0 4px;font-size:11px;">↙ Inf. Izq.</button>
+              <button type="button" class="m-btn sm" data-mtimer-corner="bottom-right" style="padding:0 4px;font-size:11px;">↘ Inf. Der.</button>
+            </div>
+            <div class="slider-row">
+              <div class="slider-head"><span>Tamaño en pantalla</span><strong id="mTimerSizeVal">100%</strong></div>
+              <input id="mTimerSizeRange" type="range" min="60" max="170" step="5" value="100" />
+            </div>
+
+            <div id="mTimerClockPane" style="display:flex;flex-direction:column;gap:8px;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
+                <input type="checkbox" id="mTimer24hChk" style="width:18px;height:18px;" />
+                <span>Formato 24 horas (ej. 14:30)</span>
+              </label>
+              <button type="button" class="m-btn brand" id="btnMTimerProjectClock">🕒 Proyectar Reloj</button>
+            </div>
+
+            <div id="mTimerCountdownPane" hidden style="display:flex;flex-direction:column;gap:8px;">
+              <div class="row-flex" style="flex-wrap:wrap;gap:5px;">
+                <button type="button" class="m-btn sm" data-mtimer-preset="180">3 min</button>
+                <button type="button" class="m-btn sm" data-mtimer-preset="300">5 min</button>
+                <button type="button" class="m-btn sm" data-mtimer-preset="600">10 min</button>
+                <button type="button" class="m-btn sm" data-mtimer-preset="900">15 min</button>
+              </div>
+              <div class="row-grid-2">
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;">Min
+                  <input id="mTimerMinInput" class="m-input" type="number" min="0" max="180" value="5" />
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;">Seg
+                  <input id="mTimerSecInput" class="m-input" type="number" min="0" max="59" value="0" />
+                </label>
+              </div>
+              <div class="row-flex" style="flex-wrap:wrap;">
+                <button type="button" class="m-btn brand" id="btnMTimerCdStart" style="flex:1;">▶ Iniciar</button>
+                <button type="button" class="m-btn sm" id="btnMTimerCdPause">⏸</button>
+                <button type="button" class="m-btn sm" id="btnMTimerCdReset">↺</button>
+              </div>
+            </div>
+
+            <div id="mTimerStopwatchPane" hidden style="display:flex;flex-direction:column;gap:8px;">
+              <div class="row-flex">
+                <button type="button" class="m-btn brand" id="btnMTimerSwStart" style="flex:1;">▶ Iniciar Cronómetro</button>
+                <button type="button" class="m-btn sm" id="btnMTimerSwPause">⏸</button>
+                <button type="button" class="m-btn sm" id="btnMTimerSwReset">↺ Cero</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tab-bar" aria-label="Secciones de mando">
+      <button type="button" class="tab-btn active" data-tab="bible"><span class="tab-ico">📖</span><span>Biblia</span></button>
+      <button type="button" class="tab-btn" data-tab="songs"><span class="tab-ico">🎵</span><span>Cantos</span></button>
+      <button type="button" class="tab-btn" data-tab="media"><span class="tab-ico">🖼️</span><span>Fondos</span></button>
+      <button type="button" class="tab-btn" data-tab="present"><span class="tab-ico">🎬</span><span>Presentar</span></button>
+      <button type="button" class="tab-btn" data-tab="avisos"><span class="tab-ico">📢</span><span>Avisos</span></button>
+    </nav>
+  </div>
+
+  <!-- AUDIO TARGET PROMPT (SOLO EN RED) -->
+  <div id="mandoAudioTargetOverlay" class="auth-overlay" hidden>
+    <div class="auth-card">
+      <h2 style="margin:0;font-size:17px;">¿Dónde debe sonar el audio?</h2>
+      <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.45;">
+        Al reproducir <strong>Audio YT</strong> o <strong>Voz Bíblica</strong> desde este dispositivo en red, elige por qué equipo saldrá el sonido:
+      </p>
+      <button type="button" class="m-btn brand" id="btnMandoChooseHostAudio">🖥️ Computadora Principal (Recomendado)</button>
+      <button type="button" class="m-btn" id="btnMandoChooseLocalAudio">📱 Este dispositivo (en red)</button>
+    </div>
+  </div>
+
+  <!-- TIMER TARGET PROMPT (2 BOTONES) -->
+  <div id="mandoTimerTargetOverlay" class="auth-overlay" hidden>
+    <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="mandoTimerTargetTitle">
+      <div class="row-flex" style="justify-content:space-between;align-items:center;">
+        <h2 id="mandoTimerTargetTitle" style="margin:0;font-size:17px;">¿A dónde deseas enviarlo?</h2>
+        <button type="button" class="m-btn sm" id="btnMTimerPickCancel">Cancelar</button>
+      </div>
+      <p id="mandoTimerTargetDesc" style="margin:0;font-size:13px;color:var(--muted);line-height:1.45;">
+        Elige una sola pantalla (luego puedes cambiar entre Letrador y Visor sin reiniciar):
+      </p>
+      <button type="button" class="m-btn" id="btnMTimerPickLetrador" style="justify-content:flex-start;text-align:left;">📖 Solo al Letrador (Púlpito)</button>
+      <button type="button" class="m-btn brand" id="btnMTimerPickVisor" style="justify-content:flex-start;text-align:left;">🖥️ Pantalla Principal (Visor)</button>
+    </div>
+  </div>
+
+  <!-- AUTH FALLBACK -->
+  <div id="mandoAuthOverlay" class="auth-overlay" hidden>
+    <form id="mandoAuthForm" class="auth-card">
+      <h2 style="margin:0;font-size:17px;">Conectar Mando Celular</h2>
+      <p style="margin:0;font-size:13px;color:var(--muted);">
+        Escanea el código QR desde la Computadora Principal (<strong>📡 LAN: On</strong>) o ingresa aquí tu Token LAN de operador:
+      </p>
+      <input id="mandoTokenInput" class="m-input" type="password" placeholder="Token LAN..." autocomplete="off" required />
+      <div id="mandoAuthErr" style="color:#f87171;font-size:12.5px;" hidden></div>
+      <button type="submit" class="m-btn brand">Autorizar dispositivo</button>
+    </form>
+  </div>
+
+  <div id="mandoToastWrap" class="toast-wrap"></div>
+
+  <script src="/static/mando.js"></script>
+</body>
+</html>

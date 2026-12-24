@@ -1,0 +1,16 @@
+<svg viewBox="0 0 532 160" width="532" height="160" xmlns="http://www.w3.org/2000/svg">
+  <rect width="532" height="160" rx="20" fill="#FFFFFF"/>
+  <g transform="translate(24,22) scale(0.2265625)">
+    <rect width="512" height="512" rx="116" fill="#EFF6FF"/>
+    <rect x="112" y="90" width="330" height="234" rx="42" fill="none" stroke="#2563EB" stroke-width="18" opacity="0.45"/>
+    <rect x="64" y="138" width="341" height="256" rx="48" fill="#FFFFFF" stroke="#1E40AF" stroke-width="24"/>
+    <line x1="202" y1="152" x2="202" y2="381" stroke="#F59E0B" stroke-width="24" stroke-linecap="round"/>
+    <line x1="77" y1="240" x2="392" y2="240" stroke="#F59E0B" stroke-width="24" stroke-linecap="round"/>
+    <rect x="234" y="272" width="128" height="80" rx="20" fill="#2563EB"/>
+    <path d="M432 64 L442 86 L464 96 L442 106 L432 128 L422 106 L400 96 L422 86 Z" fill="#F59E0B"/>
+  </g>
+  <text x="168" y="98" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="56" letter-spacing="-1.4">
+    <tspan fill="#0F172A" font-weight="700">Proyek</tspan><tspan fill="#334155" font-weight="500">Med</tspan><tspan fill="#D97706" font-weight="800">IA</tspan>
+  </text>
+  <rect x="442" y="108" width="54" height="5" rx="2.5" fill="#2563EB"/>
+</svg>

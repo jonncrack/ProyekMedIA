@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Cintillo en Vivo — ProyekMedIA</title>
+  <link rel="icon" type="image/svg+xml" href="/static/brand/proyekmedia-icon-dark.svg" />
+  <link rel="stylesheet" href="/static/fonts/fonts.css" />
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      color: #ffffff;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.bg-chroma {
+      background: #00b140 !important;
+    }
+    body.is-mirrored .obs-stage,
+    body.is-mirrored .obs-marquee {
+      transform: scaleX(-1);
+    }
+    body.is-preview {
+      background-color: #161b26;
+      background-image:
+        linear-gradient(45deg, #1f2737 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2737 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2737 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2737 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+
+    .obs-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 36px 56px;
+      transition: justify-content 0.2s ease, padding 0.2s ease;
+    }
+    .obs-stage[data-pos="top"] { justify-content: flex-start; }
+    .obs-stage[data-pos="center"] { justify-content: center; }
+    .obs-stage[data-pos="bottom"] { justify-content: flex-end; }
+
+    .obs-box {
+      width: min(92vw, 1520px);
+      max-width: 100%;
+      padding: 18px 28px;
+      border-radius: 14px;
+      background: rgba(10, 15, 28, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.24s ease, transform 0.24s ease, background 0.2s ease, border-radius 0.2s ease, padding 0.2s ease;
+      pointer-events: none;
+    }
+    .obs-box.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .obs-box[data-align="left"] { text-align: left; }
+    .obs-box[data-align="center"] { text-align: center; }
+    .obs-box[data-align="right"] { text-align: right; }
+
+    .obs-box[data-preset="minimal"] {
+      border-color: transparent !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+
+    .obs-ref {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: #093B80;
+      color: #ffffff;
+      vertical-align: middle;
+    }
+    .obs-text {
+      font-size: 32px;
+      line-height: 1.32;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: pre-line;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    .obs-marquee {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 8px 24px;
+      background: rgba(9, 59, 128, 0.92);
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .obs-marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: obsTicker 26s linear infinite;
+    }
+    @keyframes obsTicker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    body.is-preview .obs-stage { padding: 12px 16px; }
+    body.is-preview .obs-box { padding: 9px 14px; border-radius: 8px; }
+    body.is-preview .obs-ref { font-size: 9px !important; padding: 2px 7px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div id="obsStage" class="obs-stage" data-pos="bottom">
+    <div id="obsBox" class="obs-box" data-align="center">
+      <div id="obsRef" class="obs-ref" hidden></div>
+      <div id="obsText" class="obs-text"></div>
+    </div>
+  </div>
+  <div id="obsMarquee" class="obs-marquee" hidden>
+    <span id="obsMarqueeTrack" class="obs-marquee-track"></span>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(location.search);
+    const isPreview = qs.get("preview") === "1";
+    if (isPreview) document.body.classList.add("is-preview");
+    const forcedBg = (qs.get("bg") || "").toLowerCase();
+
+    const obsStage = document.getElementById("obsStage");
+    const obsBox = document.getElementById("obsBox");
+    const obsRef = document.getElementById("obsRef");
+    const obsText = document.getElementById("obsText");
+    const obsMarquee = document.getElementById("obsMarquee");
+    const obsMarqueeTrack = document.getElementById("obsMarqueeTrack");
+
+    const DEFAULT_OBS_CFG = {
+      visible: true,
+      preset: "cintillo_oscuro",
+      bgMode: "transparent",
+      fontFamily: "Inter",
+      fontSize: 34,
+      bold: true,
+      position: "bottom",
+      align: "center",
+      maxWidthPct: 90,
+      boxColor: "#0a0f1c",
+      boxOpacity: 82,
+      borderRadius: 14,
+      textColor: "#ffffff",
+      refColor: "#ffffff",
+      refBgColor: "#093B80",
+      showRef: true,
+      shadow: true,
+      showMarquee: true,
+      mirror: false,
+    };
+
+    function hexToRgba(hex, alphaPct) {
+      const h = String(hex || "#0a0f1c").replace("#", "").trim();
+      const a = Math.max(0, Math.min(1, Number(alphaPct ?? 82) / 100));
+      let r = 10, g = 15, b = 28;
+      if (h.length === 3) {
+        r = parseInt(h[0] + h[0], 16) || 0;
+        g = parseInt(h[1] + h[1], 16) || 0;
+        b = parseInt(h[2] + h[2], 16) || 0;
+      } else if (h.length >= 6) {
+        r = parseInt(h.slice(0, 2), 16) || 0;
+        g = parseInt(h.slice(2, 4), 16) || 0;
+        b = parseInt(h.slice(4, 6), 16) || 0;
+      }
+      return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
+    }
+
+    function applyObsState(state) {
+      if (!state || typeof state !== "object") return;
+      const cfg = Object.assign({}, DEFAULT_OBS_CFG, state.obsConfig || {});
+      const useChroma = forcedBg === "chroma" || (!isPreview && cfg.bgMode === "chroma" && forcedBg !== "transparent");
+      document.body.classList.toggle("bg-chroma", useChroma);
+      const useMirror = qs.get("mirror") === "1" || Boolean(cfg.mirror);
+      document.body.classList.toggle("is-mirrored", useMirror);
+
+      obsStage.dataset.pos = cfg.position || "bottom";
+      obsBox.dataset.align = cfg.align || "center";
+      obsBox.dataset.preset = cfg.preset === "solo_texto" ? "minimal" : "box";
+
+      const scaleFactor = isPreview ? 0.38 : 1;
+      const effFont = Math.max(11, Math.round(Number(cfg.fontSize || 34) * scaleFactor));
+      obsBox.style.width = `min(${Math.max(40, Math.min(100, Number(cfg.maxWidthPct || 90)))}vw, 1680px)`;
+      obsBox.style.borderRadius = `${Math.round(Number(cfg.borderRadius ?? 14) * scaleFactor)}px`;
+
+      if (Number(cfg.boxOpacity ?? 82) <= 0 || cfg.preset === "solo_texto") {
+        obsBox.style.background = "transparent";
+        obsBox.style.borderColor = "transparent";
+        obsBox.style.boxShadow = "none";
+      } else {
+        obsBox.style.background = hexToRgba(cfg.boxColor, cfg.boxOpacity);
+        obsBox.style.borderColor = "rgba(255, 255, 255, 0.14)";
+        obsBox.style.boxShadow = "0 12px 34px rgba(0, 0, 0, 0.38)";
+      }
+
+      const fFam = (cfg.fontFamily || "Inter").replace(/["']/g, "");
+      obsBox.style.fontFamily = `"${fFam}", "Inter", sans-serif`;
+
+      obsText.style.fontSize = `${effFont}px`;
+      obsText.style.fontWeight = cfg.bold !== false ? "700" : "500";
+      obsText.style.color = cfg.textColor || "#ffffff";
+      obsText.style.textShadow = cfg.shadow !== false
+        ? (Number(cfg.boxOpacity) <= 10 || cfg.preset === "solo_texto"
+            ? "0 3px 10px rgba(0,0,0,0.95), 0 0 22px rgba(0,0,0,0.8)"
+            : "0 2px 6px rgba(0,0,0,0.55)")
+        : "none";
+
+      obsRef.style.background = cfg.refBgColor || "#093B80";
+      obsRef.style.color = cfg.refColor || "#ffffff";
+      obsRef.style.fontSize = `${Math.max(10, Math.round(effFont * 0.52))}px`;
+
+      const rawText = String(state.text || "").trim();
+      const rawRef = String(state.ref || "").trim();
+      const blackout = Boolean(state.blackout);
+      const visible = cfg.visible !== false && !blackout && Boolean(rawText);
+
+      if (visible) {
+        obsText.textContent = rawText;
+        if (cfg.showRef !== false && rawRef) {
+          obsRef.textContent = rawRef;
+          obsRef.hidden = false;
+        } else {
+          obsRef.hidden = true;
+          obsRef.textContent = "";
+        }
+        obsBox.classList.add("is-visible");
+      } else if (isPreview && cfg.visible !== false && !blackout) {
+        const showPrevRef = cfg.showRef !== false;
+        obsRef.textContent = showPrevRef ? "Juan 3:16 (Vista previa OBS)" : "";
+        obsRef.hidden = !showPrevRef;
+        obsText.textContent = "Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito…";
+        obsBox.classList.add("is-visible");
+      } else {
+        obsBox.classList.remove("is-visible");
+      }
+
+      const rawMarquee = String(state.anuncio || "").trim();
+      if (cfg.showMarquee !== false && rawMarquee && !blackout) {
+        obsMarqueeTrack.textContent = rawMarquee;
+        obsMarquee.hidden = false;
+      } else {
+        obsMarquee.hidden = true;
+        obsMarqueeTrack.textContent = "";
+      }
+    }
+
+    const ch = new BroadcastChannel("proyekmedia_stage");
+    ch.addEventListener("message", ev => {
+      const m = ev.data;
+      if (m && m.type === "STATE" && (m.payload || m.state)) applyObsState(m.payload || m.state);
+    });
+
+    if (!isPreview) {
+      let obsEs = null;
+      let obsSseLastTs = Date.now();
+      let obsReconnectTimer = null;
+      let lastObsSig = "";
+
+      function applyObsIfChanged(st) {
+        if (!st || typeof st !== "object") return;
+        const sig = JSON.stringify([
+          st._bootId || "",
+          st._seq || 0,
+          st.text || "",
+          st.ref || "",
+          st.anuncio || "",
+          Boolean(st.blackout),
+          st.obsConfig || null,
+        ]);
+        if (sig === lastObsSig) return;
+        lastObsSig = sig;
+        applyObsState(st);
+      }
+
+      function fetchObsState() {
+        fetch(`/api/live_state?role=obs&t=${Date.now()}`, { cache: "no-store" })
+          .then(r => r.json())
+          .then(st => applyObsIfChanged(st))
+          .catch(() => {});
+      }
+
+      function connectSse() {
+        clearTimeout(obsReconnectTimer);
+        if (obsEs) {
+          try { obsEs.close(); } catch (e) {}
+          obsEs = null;
+        }
+        try {
+          obsEs = new EventSource("/api/stage/stream");
+          obsSseLastTs = Date.now();
+          obsEs.onopen = () => {
+            obsSseLastTs = Date.now();
+            fetchObsState();
+          };
+          obsEs.onmessage = ev => {
+            obsSseLastTs = Date.now();
+            try {
+              const data = JSON.parse(ev.data);
+              applyObsIfChanged(data);
+            } catch (e) {}
+          };
+          obsEs.onerror = () => {
+            try { obsEs.close(); } catch (e) {}
+            obsEs = null;
+            obsReconnectTimer = setTimeout(connectSse, 1300);
+          };
+        } catch (e) {}
+      }
+
+      window.addEventListener("storage", e => {
+        if (e.key === "proyekmedia_live_state" && e.newValue) {
+          try { applyObsIfChanged(JSON.parse(e.newValue)); } catch (err) {}
+        }
+      });
+      try {
+        const cached = localStorage.getItem("proyekmedia_live_state");
+        if (cached) applyObsIfChanged(JSON.parse(cached));
+      } catch (e) {}
+
+      fetchObsState();
+      connectSse();
+
+      setInterval(() => {
+        fetchObsState();
+        if (Date.now() - obsSseLastTs > 8500) {
+          obsSseLastTs = Date.now();
+          connectSse();
+        }
+      }, 1500);
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          fetchObsState();
+          connectSse();
+        }
+      });
+      window.addEventListener("focus", fetchObsState);
+      window.addEventListener("online", () => {
+        fetchObsState();
+        connectSse();
+      });
+    } else {
+      applyObsState({});
+    }
+  </script>
+</body>
+</html>

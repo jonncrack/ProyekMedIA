@@ -1,0 +1,55 @@
+# Entornos virtuales y cachés Python
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Bases de datos SQLite y respaldos locales
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+backups/
+
+# Módulos bíblicos locales con derechos editoriales y voces personales (NUNCA subir copias privadas a GitHub público)
+biblioteca/biblias/*.bi
+biblioteca/biblias/*.json
+biblioteca/biblias/*.txt
+biblioteca/biblias/*.csv
+biblioteca/biblias/*.xml
+biblioteca/tts_voices/*.safetensors
+data/biblias/*.bi
+data/biblias/*.json
+data/cancioneros/*
+
+# Paquetes compilados de distribución portable
+dist/
+
+# Configuración local con tokens/rutas de máquina
+config.json
+
+# Cachés regenerables de TTS y medios
+biblioteca/tts_audio/
+biblioteca/media_thumbs/
+biblioteca/feedback/
+logs/
+presentaciones/
+medios_locales
+
+# Archivos pesados y logs temporales de scratch (se conservan scripts verify_*.py)
+scratch/voice_test/
+scratch/*.log
+scratch/*.wav
+scratch/*.mp3
+scratch/*.mp4
+scratch/*.mkv
+scratch/*.mov
+scratch/*.safetensors
+scratch/*.db
+scratch/*.db-*
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

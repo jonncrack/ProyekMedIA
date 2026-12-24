@@ -1,0 +1,16 @@
+{
+  "data_dir": "./data",
+  "medios_dir": "./medios_locales",
+  "fondos_dir": "./fondos",
+  "chrome_app": "Google Chrome",
+  "chrome_profile": "Profile 1",
+  "chrome_user_data_dir": "",
+  "host": "127.0.0.1",
+  "port": 8888,
+  "lan_enabled": false,
+  "lan_token": "",
+  "letrador_token": "",
+  "feedback_webhook_url": "",
+  "feedback_token": "",
+  "feedback_email_to": ""
+}
