@@ -1,4 +1,4 @@
-const APP_VERSION = "1.0.2";
+const APP_VERSION = "1.0.3";
 document.getElementById("appVersionBadge").textContent = "v" + APP_VERSION;
 const infoVerBadge = document.getElementById("infoVersionBadge");
 if (infoVerBadge) infoVerBadge.textContent = "v" + APP_VERSION;
@@ -9887,13 +9887,28 @@ async function refreshDbManagement() {
 
   const bCnt = status.visible_bibles ?? status.bibles;
   const sCnt = status.songs;
-  const mCnt = status.medios;
   document.getElementById("dbStatsLine").textContent =
     `${status.db_size_mb} MB · ${bCnt}/${status.bibles} ${status.bibles === 1 ? "Biblia" : "Biblias"} · ${status.visible_songbooks ?? status.songbooks}/${status.songbooks} cancioneros · ${sCnt.toLocaleString()} canciones`;
   const homeSum = document.getElementById("homeDbSummary");
   if (homeSum) {
-    homeSum.textContent = `${bCnt} ${bCnt === 1 ? "Biblia" : "Biblias"} · ${sCnt.toLocaleString()} ${sCnt === 1 ? "canción" : "canciones"} · ${mCnt} ${mCnt === 1 ? "video" : "videos"}`;
+    homeSum.textContent = formatHomeLibrarySummary(status);
   }
+}
+
+function formatHomeLibrarySummary(status) {
+  const bCnt = Number(status.visible_bibles ?? status.bibles ?? 0);
+  const sCnt = Number(status.songs ?? 0);
+  const vCnt = Number(status.videos ?? status.medios ?? 0);
+  const iCnt = Number(status.images ?? 0);
+  const parts = [
+    `${bCnt} ${bCnt === 1 ? "Biblia" : "Biblias"}`,
+    `${sCnt.toLocaleString()} ${sCnt === 1 ? "canción" : "canciones"}`,
+    `${vCnt.toLocaleString()} ${vCnt === 1 ? "video" : "videos"}`,
+  ];
+  if (iCnt > 0) {
+    parts.push(`${iCnt.toLocaleString()} ${iCnt === 1 ? "imagen" : "imágenes"}`);
+  }
+  return parts.join(" · ");
 }
 
 document.getElementById("btnSyncLibrary").addEventListener("click", async () => {
@@ -11231,11 +11246,7 @@ document.getElementById("btnDismissUpdateNotice")?.addEventListener("click", () 
   }
   updateFontPreviewSample(liveState.fuente);
 
-  const bCnt0 = status.visible_bibles ?? status.bibles;
-  const sCnt0 = status.songs;
-  const mCnt0 = status.medios;
-  document.getElementById("homeDbSummary").textContent =
-    `${bCnt0} ${bCnt0 === 1 ? "Biblia" : "Biblias"} · ${sCnt0.toLocaleString()} ${sCnt0 === 1 ? "canción" : "canciones"} · ${mCnt0} ${mCnt0 === 1 ? "video" : "videos"}`;
+  document.getElementById("homeDbSummary").textContent = formatHomeLibrarySummary(status);
 
   await loadBiblesList();
   if (isLocalConsole()) {

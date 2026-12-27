@@ -1,4 +1,4 @@
-# ProyekMedIA (`v1.0.2`)
+# ProyekMedIA (`v1.0.3`)
 
 Plataforma multimedia y de proyección litúrgica portable y gratuita para iglesias (**Windows, macOS y Linux**): Biblia con búsqueda FTS5 y 4 voces neurales estilo YouVersion (*Alonso, Rodrigo, Lorena y Dalia* con caché MP3 permanente + respaldo automático del sistema sin internet), Biblias en Línea por licencia (traducciones libres offline en 1 clic, capítulos completos con resalte de cita y caché temporal de 14 días, y conectores oficiales BYOK **YouVersion Platform** para `NVI`/`NBLA`/`LBLA`/`AMP` + **API.Bible Starter** para `NTV`), Cancioneros con **Asistente de Prompt Maestro de IA** para importar tus propios coros en lote, Lista del Culto reordenable y Corrector ES LatAm/EN + Divinidad, Fondos y Medios HD con YouTube Loop y placa `EN VIVO`, Audio YouTube/Local persistente solo en consola (`🎧 Música / Audio`), Presentaciones PDF/PPTX/Slides/Canva con Lupa `1×–3×`, Bosquejos importables, Reloj / Cuenta atrás / Cronómetro con enrutamiento exclusivo al **Monitor de Púlpito** o **Pantalla Principal** (diálogo de 2 opciones, 4 esquinas con zona segura y escala `60%–170%`), Notas y Anuncios progresivos, Pantalla Negra sincronizada, Cintillo OBS dedicado `/obs`, Monitor de Púlpito `/letrador`, Control Remoto Celular `/mando` por QR offline, Manual Interactivo (24 capítulos, 20 capturas `.webp` y **8 videotutoriales `16:9` a `60 fps`**) y módulo de Feedback.
 
@@ -7,15 +7,15 @@ Plataforma multimedia y de proyección litúrgica portable y gratuita para igles
 
 ---
 
-## 1. Descargas Oficiales (`v1.0.2`)
+## 1. Descargas Oficiales (`v1.0.3`)
 
 Descarga el paquete correspondiente a tu sistema operativo desde **[GitHub Releases](https://github.com/jonncrack/ProyekMedIA/releases/latest)** *(o desde el [espejo en Google Drive](https://drive.google.com/drive/folders/1w9qzHNeGvT-G8vtlcL9qhrlwC54MzVtr) si tu red tiene restricciones hacia GitHub)*:
 
 | Sistema Operativo | Archivo Portable | Cómo iniciar |
 |---|---|---|
-| **Windows 10 / 11 (64 bits)** | `ProyekMedIA-v1.0.2-Windows-x64-Portable.zip` | Extrae la carpeta completa y haz doble clic en **`Iniciar_ProyekMedIA.vbs`** *(no requiere instalar Python ni permisos de administrador)*. |
-| **macOS (Apple Silicon / Intel)** | `ProyekMedIA-v1.0.2-macOS-Portable.zip` | Mueve la carpeta a *Aplicaciones* o *Documentos*, haz clic derecho en **`1_Preparar_ProyekMedIA_Mac.command`** → **Abrir** (solo la primera vez). Luego usa siempre **`ProyekMedIA.app`**. |
-| **Linux (64 bits)** | `ProyekMedIA-v1.0.2-Linux-x64-Portable.tar.gz` | Extrae la carpeta y ejecuta **`./Iniciar_ProyekMedIA.sh`** *(opcional: `./Crear_Acceso_Directo_Linux.sh` para añadirla al menú de aplicaciones)*. |
+| **Windows 10 / 11 (64 bits)** | `ProyekMedIA-v1.0.3-Windows-x64-Portable.zip` | Extrae la carpeta completa y haz doble clic en **`Iniciar_ProyekMedIA.vbs`** *(no requiere instalar Python ni permisos de administrador)*. |
+| **macOS (Apple Silicon / Intel)** | `ProyekMedIA-v1.0.3-macOS-Portable.zip` | Mueve la carpeta a *Aplicaciones* o *Documentos*, haz clic derecho en **`1_Preparar_ProyekMedIA_Mac.command`** → **Abrir** (solo la primera vez). Luego usa siempre **`ProyekMedIA.app`**. |
+| **Linux (64 bits)** | `ProyekMedIA-v1.0.3-Linux-x64-Portable.tar.gz` | Extrae la carpeta y ejecuta **`./Iniciar_ProyekMedIA.sh`** *(opcional: `./Crear_Acceso_Directo_Linux.sh` para añadirla al menú de aplicaciones)*. |
 
 > **Nota sobre Biblias incluidas en los paquetes públicos:** Los paquetes portables incluyen de fábrica dos traducciones de libre distribución 100% offline: **Reina Valera 1909 (`R09`)** y **Versión Biblia Libre (`VBL`)**, además de un cancionero vacío listo para tus propios cantos. No se redistribuyen Biblias con derechos reservados. Puedes conectar gratuitamente tus propias credenciales **YouVersion Platform** o **API.Bible Starter** desde *Más Biblias*, o importar tus módulos locales autorizados en *Gestor BD*.
 

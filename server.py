@@ -42,8 +42,8 @@ import youtube_engine
 
 app_logger.safe_stdio()
 
-SERVER_APP_VERSION = "1.0.2"
-SERVER_BUILD_ID = "20261227-1130"
+SERVER_APP_VERSION = "1.0.3"
+SERVER_BUILD_ID = "20261227-1435"
 UPDATE_MANIFEST_URL = os.environ.get(
     "PROYEKMEDIA_UPDATE_URL",
     "https://github.com/jonncrack/ProyekMedIA/releases/latest/download/latest.json",
@@ -810,21 +810,65 @@ class PayloadTooLargeError(ValueError):
 
 
 _MEDIOS_CACHE_LOCK = threading.Lock()
-_MEDIOS_CACHE_VAL: tuple[float, int, str] = (0.0, 0, "")
+_MEDIOS_CACHE_VAL: tuple[float, dict[str, int], tuple[str, str, str]] = (0.0, {"medios": 0, "videos": 0, "images": 0, "yt_links": 0}, ("", "", ""))
 
 
-def _cached_medios_count(ttl_sec: float = 3.0) -> int:
-    """Evita recorrer el disco mecánico repetidamente durante consultas seguidas de /api/db/status."""
+def _cached_media_stats(conn: sqlite3.Connection | None = None, ttl_sec: float = 15.0) -> dict[str, int]:
+    """Cuenta real de videos/imágenes en el catálogo unificado (incluye fondos y carpetas vinculadas)."""
     global _MEDIOS_CACHE_VAL
+    cache_key = (DB_PATH, MEDIOS_DIR, FONDOS_DIR)
     now = time.monotonic()
     with _MEDIOS_CACHE_LOCK:
-        ts, cnt, src = _MEDIOS_CACHE_VAL
-        if src == MEDIOS_DIR and (now - ts) < ttl_sec:
-            return cnt
-    cnt = len(scan_medios_payload()["items"])
+        ts, stats, key = _MEDIOS_CACHE_VAL
+        if key == cache_key and (now - ts) < ttl_sec:
+            return dict(stats)
+    vids = 0
+    imgs = 0
+    total = 0
+    yt_links = 0
+    own_conn = None
+    try:
+        db_conn = conn
+        if db_conn is None:
+            own_conn = get_conn()
+            db_conn = own_conn
+        cat = media_manager.scan_unified_catalog(
+            db_conn,
+            DB_PATH,
+            MEDIOS_DIR,
+            FONDOS_DIR,
+            trigger_bg_probe=False,
+        )
+        items = cat.get("items", []) if isinstance(cat, dict) else []
+        total = len(items)
+        for it in items:
+            kind = str(it.get("kind") or it.get("type") or "").lower()
+            if kind.startswith("v"):
+                vids += 1
+            elif kind.startswith("i"):
+                imgs += 1
+        try:
+            yt_row = db_conn.execute("SELECT COUNT(*) FROM yt_bg_links").fetchone()
+            yt_links = int(yt_row[0] or 0) if yt_row else 0
+        except Exception:
+            yt_links = 0
+    except Exception:
+        total = len(scan_medios_payload()["items"])
+        vids = total
+    finally:
+        if own_conn is not None:
+            try:
+                own_conn.close()
+            except Exception:
+                pass
+    fresh = {"medios": total, "videos": vids, "images": imgs, "yt_links": yt_links}
     with _MEDIOS_CACHE_LOCK:
-        _MEDIOS_CACHE_VAL = (time.monotonic(), cnt, MEDIOS_DIR)
-    return cnt
+        _MEDIOS_CACHE_VAL = (time.monotonic(), dict(fresh), cache_key)
+    return fresh
+
+
+def _cached_medios_count(ttl_sec: float = 15.0) -> int:
+    return int(_cached_media_stats(None, ttl_sec=ttl_sec)["medios"])
 
 
 def scan_medios_payload() -> dict:
@@ -2330,7 +2374,7 @@ class ProyekMediaHandler(SimpleHTTPRequestHandler):
                 vis_sb_cnt = conn.execute("SELECT COUNT(*) FROM songbooks WHERE is_visible = 1").fetchone()[0]
                 songs_cnt = conn.execute("SELECT COUNT(*) FROM songs").fetchone()[0]
                 fav_cnt = conn.execute("SELECT COUNT(*) FROM favorites").fetchone()[0]
-                medios_cnt = _cached_medios_count()
+                media_stats = _cached_media_stats(conn)
                 db_bytes = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
                 return self._send_json({
                     "bibles": bibles_cnt,
@@ -2340,7 +2384,10 @@ class ProyekMediaHandler(SimpleHTTPRequestHandler):
                     "visible_songbooks": vis_sb_cnt,
                     "songs": songs_cnt,
                     "favorites": fav_cnt,
-                    "medios": medios_cnt,
+                    "medios": media_stats["medios"],
+                    "videos": media_stats["videos"],
+                    "images": media_stats["images"],
+                    "yt_links": media_stats["yt_links"],
                     "db_size_mb": round(db_bytes / (1024 * 1024), 2),
                 })
 

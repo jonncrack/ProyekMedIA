@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = ROOT / "dist"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 FORBIDDEN_FILENAMES = (
     ".safetensors",
