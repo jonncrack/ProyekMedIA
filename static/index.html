@@ -206,7 +206,7 @@
               <div class="ver-strip">
                 <span style="display:inline-flex;align-items:center;gap:6px;">
                   <span class="status-dot"></span>
-                  <span>ProyekMedIA · <strong id="appVersionBadge">v1.0.1</strong></span>
+                  <span>ProyekMedIA · <strong id="appVersionBadge">v1.0.2</strong></span>
                 </span>
                 <button type="button" class="link-btn" id="openChangelogBtn">Historial de cambios</button>
                 <span class="ver-strip-legal">
@@ -1286,7 +1286,7 @@
         <div class="card">
           <div class="card-header">
             <span>Información de ProyekMedIA</span>
-            <span class="badge badge-brand" id="infoVersionBadge">v1.0.1</span>
+            <span class="badge badge-brand" id="infoVersionBadge">v1.0.2</span>
           </div>
           <div class="card-body">
             <div class="info-layout-grid">
@@ -2185,6 +2185,11 @@
       <button type="button" class="btn btn-sm btn-close" id="closeChangelogBtn">Cerrar</button>
     </div>
       <div class="card-body">
+        <p style="margin-top:0;"><strong>v1.0.2</strong> — Estrofas desde el inicio en Canciones y optimización de fluidez en /visor:</p>
+        <ul style="padding-left:18px;margin-bottom:12px;">
+          <li><strong>Canciones siempre desde la Estrofa 1:</strong> Al abrir cualquier canción desde la lista o <em>Lista del Culto</em> (en Consola y <code>/mando</code>), el panel de estrofas vuelve automáticamente al principio (conservando la posición únicamente al guardar una edición del mismo canto).</li>
+          <li><strong>/visor más fluido (especialmente por AirPlay):</strong> Evita recalcular tamaños/reflows síncronos (<code>fitTextToStage</code>) y evita reiniciar la marquesina cuando el estado no cambió; además pausa el polling cada 2 s mientras la conexión SSE esté activa y saludable.</li>
+        </ul>
         <p style="margin-top:0;"><strong>v1.0.1</strong> — Arranque instantáneo offline y cierre limpio sin procesos huérfanos (Windows, macOS y Linux):</p>
         <ul style="padding-left:18px;margin-bottom:12px;">
           <li><strong>Arranque rápido sin internet (~1.2 s en macOS):</strong> Eliminado el bloqueo de ~30 s por resolución mDNS <code>.local</code> en <code>get_lan_ips()</code> y movido el inicio automático de red LAN a un hilo secundario; añadidos flags ligeros offline para Chrome/Edge/Brave/Chromium y limpieza automática de cachés pesadas del perfil aislado.</li>
@@ -2838,8 +2843,8 @@
     </div>
     <div class="modal-std-body" style="display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;">
-        <span>Nueva entrega: <strong id="updateRemoteMeta">v1.0.1</strong></span>
-        <span class="badge" id="updateLocalMeta">Actual: v1.0.1</span>
+        <span>Nueva entrega: <strong id="updateRemoteMeta">v1.0.2</strong></span>
+        <span class="badge" id="updateLocalMeta">Actual: v1.0.2</span>
       </div>
       <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:pre-line;" id="updateNotesText"></div>
       <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.35);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45;">

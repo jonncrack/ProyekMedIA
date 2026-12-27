@@ -487,7 +487,7 @@
   </div>
 
   <script>
-    const VISOR_VERSION = "1.0.1";
+    const VISOR_VERSION = "1.0.2";
     window.__PROYEKMEDIA_VISOR_VER = VISOR_VERSION;
     const isPreview = new URLSearchParams(location.search).get("preview") === "1";
     if (isPreview) document.body.classList.add("is-preview");
@@ -684,6 +684,8 @@
     let currentOp = 0.51;
     let currentFit = "fill";
     let currentTextKey = "";
+    let lastStyleSig = "";
+    let lastMarqueeKey = "";
     let bgTransitionToken = 0;
     let presImgToken = 0;
     let lastAppliedBootId = "";
@@ -1313,24 +1315,31 @@
       }
       syncBgYtAudio(state.bgUrl || "", activeVid, effectiveVidMuted, hasVisualMedia);
 
-      // Marquesina (anuncio en movimiento con salida suave)
-      clearTimeout(marqueeHideTimer);
-      if (state.anuncio) {
-        marqueeBar.classList.remove("hiding");
-        marqueeTrack.textContent = state.anuncio;
-        marqueeTrack.style.animationDuration = Math.max(10, Number(state.anuncioSpeed || 30)) + "s";
-        marqueeBar.hidden = false;
-      } else if (!marqueeBar.hidden) {
-        marqueeBar.classList.add("hiding");
-        marqueeHideTimer = setTimeout(() => {
+      // Marquesina (anuncio en movimiento sin reiniciar animación si no cambió)
+      const nextMarqueeKey = state.anuncio
+        ? `${state.anuncio}\u0001${Math.max(10, Number(state.anuncioSpeed || 30))}`
+        : "";
+      if (nextMarqueeKey !== lastMarqueeKey) {
+        lastMarqueeKey = nextMarqueeKey;
+        clearTimeout(marqueeHideTimer);
+        if (state.anuncio) {
+          marqueeBar.classList.remove("hiding");
+          marqueeTrack.textContent = state.anuncio;
+          marqueeTrack.style.animationDuration = Math.max(10, Number(state.anuncioSpeed || 30)) + "s";
+          marqueeBar.hidden = false;
+        } else if (!marqueeBar.hidden) {
+          marqueeBar.classList.add("hiding");
+          marqueeHideTimer = setTimeout(() => {
+            marqueeTrack.textContent = "";
+            marqueeBar.hidden = true;
+            marqueeBar.classList.remove("hiding");
+            lastStyleSig = "";
+            if (lastState) fitTextToStage(lastState);
+          }, 360);
+        } else {
           marqueeTrack.textContent = "";
           marqueeBar.hidden = true;
-          marqueeBar.classList.remove("hiding");
-          if (lastState) fitTextToStage(lastState);
-        }, 360);
-      } else {
-        marqueeTrack.textContent = "";
-        marqueeBar.hidden = true;
+        }
       }
 
       // Texto + transición suave
@@ -1432,9 +1441,37 @@
           }
         }
       } else {
-        // Actualizaciones en vivo de estilo / sliders sin parpadear texto
-        applyTextStyling(state);
-        fitTextToStage(state);
+        // Actualizaciones en vivo de estilo / sliders sin reflows innecesarios cuando nada cambió
+        const nextStyleSig = [
+          state.fuente || "",
+          state.tamano ?? "",
+          state.maxtam ?? "",
+          state.textScalePct ?? "",
+          state.negrilla ?? "",
+          state.mostrarver ?? "",
+          state.mayus ?? "",
+          state.colorlet || "",
+          state.colorsom || "",
+          state.marg_arr ?? "",
+          state.marg_aba ?? "",
+          state.marg_izq ?? "",
+          state.marg_der ?? "",
+          state.refSizePct ?? "",
+          state.anuncio ? "1" : "0",
+          state.timerMode || "off",
+          state.timerPlacement || "",
+          state.timerCorner || "",
+          state.timerTarget || "",
+          state.timerSizePct ?? "",
+          state.borrartexto ?? "0",
+          state.blackout ? "1" : "0",
+          state.lowSpec ? "1" : "0"
+        ].join("\u0001");
+        if (nextStyleSig !== lastStyleSig) {
+          lastStyleSig = nextStyleSig;
+          applyTextStyling(state);
+          fitTextToStage(state);
+        }
       }
     }
 
@@ -1581,8 +1618,12 @@
 
       setInterval(() => {
         if (document.hidden) return;
-        pollVisorState();
-        if (Date.now() - lastSseActivityTs > 8500) {
+        const sseAge = Date.now() - lastSseActivityTs;
+        // Solo hacer polling HTTP si SSE lleva silencio (> 6.5 s), evitando reflows y tráfico innecesario
+        if (sseAge > 6500) {
+          pollVisorState();
+        }
+        if (sseAge > 10500) {
           lastSseActivityTs = Date.now();
           openVisorSse();
         }

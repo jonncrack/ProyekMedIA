@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = ROOT / "dist"
 BUILD_CACHE = DIST_DIR / ".build_cache"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 CORE_PY_FILES = [
     "app_config.py",

@@ -1073,6 +1073,8 @@
     if (!box) return;
     box.hidden = false;
     box.innerHTML = "";
+    box.scrollTop = 0;
+    if (box.parentElement) box.parentElement.scrollTop = 0;
 
     const tagMap = { verse: "Estrofa", chorus: "Coro", prechorus: "Pre-Coro", bridge: "Puente", intro: "Intro", outro: "Final", hidden: "Oculta" };
     const ctx = stageState.ctx || {};

@@ -1,4 +1,4 @@
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.2";
 document.getElementById("appVersionBadge").textContent = "v" + APP_VERSION;
 const infoVerBadge = document.getElementById("infoVersionBadge");
 if (infoVerBadge) infoVerBadge.textContent = "v" + APP_VERSION;
@@ -3376,7 +3376,8 @@ function renderSongStanzas() {
   });
 }
 
-function selectSong(song) {
+function selectSong(song, opts = {}) {
+  const preserveScroll = Boolean(opts && opts.preserveScroll);
   songState.activeSong = song;
   songState.stanzas = (song.lyrics || "").split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
   songState.activeTags = resolveStanzaTags(songState.stanzas, song.stanza_meta);
@@ -3388,6 +3389,14 @@ function selectSong(song) {
     tr.classList.toggle("active", songState.songs[i] && songState.songs[i].id === song.id);
   });
   renderSongStanzas();
+  if (!preserveScroll) {
+    const box = document.getElementById("songStanzasContainer");
+    if (box) {
+      box.scrollTop = 0;
+      const scrollCard = box.closest(".card-body, .scroll-body");
+      if (scrollCard) scrollCard.scrollTop = 0;
+    }
+  }
 }
 
 function findNextVisibleStanzaIdx(fromIdx, dir, stanzas, tags) {
@@ -3859,7 +3868,7 @@ document.getElementById("btnSaveSong").addEventListener("click", async () => {
     await refreshSongbooksDropdown();
     await loadSongsList();
     const updated = await api(`/api/songs/${songState.editingId}`);
-    selectSong(updated);
+    selectSong(updated, { preserveScroll: true });
     if (prevIdx >= 0 && prevIdx < songState.stanzas.length) {
       songState.activeStanzaIdx = prevIdx;
       renderSongStanzas();

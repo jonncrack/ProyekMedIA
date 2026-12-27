@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PROYEKMEDIA — MOTOR INTERACTIVO DEL MANUAL Y FEEDBACK (v1.0.1)
+   PROYEKMEDIA — MOTOR INTERACTIVO DEL MANUAL Y FEEDBACK (v1.0.2)
    ========================================================================== */
 (function () {
   "use strict";
@@ -30,7 +30,7 @@
 
   function bridge() {
     return window.ProyekMediaAppBridge || {
-      version: "1.0.1",
+      version: "1.0.2",
       api: async (url, opts = {}) => {
         const res = await fetch(url, opts);
         const data = await res.json().catch(() => ({}));
