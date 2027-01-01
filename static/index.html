@@ -206,7 +206,7 @@
               <div class="ver-strip">
                 <span style="display:inline-flex;align-items:center;gap:6px;">
                   <span class="status-dot"></span>
-                  <span>ProyekMedIA · <strong id="appVersionBadge">v1.0.3</strong></span>
+                  <span>ProyekMedIA · <strong id="appVersionBadge">v1.0.4</strong></span>
                 </span>
                 <button type="button" class="link-btn" id="openChangelogBtn">Historial de cambios</button>
                 <span class="ver-strip-legal">
@@ -1286,7 +1286,7 @@
         <div class="card">
           <div class="card-header">
             <span>Información de ProyekMedIA</span>
-            <span class="badge badge-brand" id="infoVersionBadge">v1.0.3</span>
+            <span class="badge badge-brand" id="infoVersionBadge">v1.0.4</span>
           </div>
           <div class="card-body">
             <div class="info-layout-grid">
@@ -2185,6 +2185,10 @@
       <button type="button" class="btn btn-sm btn-close" id="closeChangelogBtn">Cerrar</button>
     </div>
       <div class="card-body">
+        <p style="margin-top:0;"><strong>v1.0.4</strong> — Lanzadores Windows blindados ante tildes, espacios y antivirus:</p>
+        <ul style="padding-left:18px;margin-bottom:12px;">
+          <li><strong>Adiós al error <code>80070002</code> en Windows:</strong> <code>Iniciar_ProyekMedIA.vbs</code> (100% ASCII) y <code>Iniciar_ProyekMedIA.bat</code> ahora usan <code>ShortPath</code> (rutas seguras ante tildes como <em>Canaán</em> y espacios), verifican si existen <code>pythonw.exe</code> / <code>python.exe</code> / <code>launch_proyekmedia.py</code> con respaldo automático y muestran instrucciones claras en español si Windows Defender o un antivirus puso en cuarentena el archivo.</li>
+        </ul>
         <p style="margin-top:0;"><strong>v1.0.3</strong> — Conteo real de videos e imágenes en Inicio (<em>Tu Biblioteca</em>):</p>
         <ul style="padding-left:18px;margin-bottom:12px;">
           <li><strong>Conteo real en <em>Tu Biblioteca</em>:</strong> <code>/api/db/status</code> ahora consulta el catálogo unificado (incluyendo <code>fondos/</code>, videos de YouTube descargados y carpetas externas vinculadas) con caché ligera en memoria (<code>trigger_bg_probe=False</code>) y devuelve <code>videos</code>, <code>images</code>, <code>medios</code> y <code>yt_links</code> reales.</li>
@@ -2847,8 +2851,8 @@
     </div>
     <div class="modal-std-body" style="display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;">
-        <span>Nueva entrega: <strong id="updateRemoteMeta">v1.0.3</strong></span>
-        <span class="badge" id="updateLocalMeta">Actual: v1.0.3</span>
+        <span>Nueva entrega: <strong id="updateRemoteMeta">v1.0.4</strong></span>
+        <span class="badge" id="updateLocalMeta">Actual: v1.0.4</span>
       </div>
       <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45;white-space:pre-line;" id="updateNotesText"></div>
       <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.35);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45;">

@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = ROOT / "dist"
 BUILD_CACHE = DIST_DIR / ".build_cache"
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 
 CORE_PY_FILES = [
     "app_config.py",
@@ -307,22 +307,87 @@ def build_windows_portable(seed_db: Path, seed_lib: Path) -> Path:
         with zipfile.ZipFile(whl, "r") as wz:
             wz.extractall(site_pkg)
 
-    # 3) Lanzadores Windows sin ventana negra (.vbs doble clic + .bat de respaldo)
+    # 3) Lanzadores Windows blindados sin ventana negra (.vbs doble clic + .bat de respaldo)
+    #    - 100% ASCII para compatibilidad universal en cualquier configuracion regional de Windows.
+    #    - Usa ShortPath (8.3) cuando esta disponible para evitar fallos con tildes (ej. "Canaan") o espacios.
+    #    - Verifica existencia de pythonw.exe / python.exe / launch_proyekmedia.py y muestra guia clara en espanol.
     vbs_content = (
+        'Option Explicit\r\n'
+        'Dim fso, sh, baseDir, runDir, pyw, pyc, pyBin, script, cmd\r\n'
         'Set fso = CreateObject("Scripting.FileSystemObject")\r\n'
-        'baseDir = fso.GetParentFolderName(WScript.ScriptFullName)\r\n'
         'Set sh = CreateObject("WScript.Shell")\r\n'
-        'sh.CurrentDirectory = baseDir\r\n'
-        'pyw = baseDir & "\\runtime_win\\pythonw.exe"\r\n'
-        'script = baseDir & "\\launch_proyekmedia.py"\r\n'
-        'sh.Run """" & pyw & """ """ & script & """", 0, False\r\n'
+        'baseDir = fso.GetParentFolderName(WScript.ScriptFullName)\r\n'
+        'runDir = baseDir\r\n'
+        'On Error Resume Next\r\n'
+        'Dim sp\r\n'
+        'sp = fso.GetFolder(baseDir).ShortPath\r\n'
+        'If Err.Number = 0 And Len(sp) > 0 Then runDir = sp\r\n'
+        'Err.Clear\r\n'
+        'On Error GoTo 0\r\n'
+        'pyw = fso.BuildPath(fso.BuildPath(runDir, "runtime_win"), "pythonw.exe")\r\n'
+        'pyc = fso.BuildPath(fso.BuildPath(runDir, "runtime_win"), "python.exe")\r\n'
+        'script = fso.BuildPath(runDir, "launch_proyekmedia.py")\r\n'
+        'If Not fso.FileExists(script) Then\r\n'
+        '  MsgBox "No se encontro launch_proyekmedia.py en:" & vbCrLf & baseDir & vbCrLf & vbCrLf & _\r\n'
+        '    "1) Asegurate de haber EXTRAIDO toda la carpeta del archivo .zip." & vbCrLf & _\r\n'
+        '    "2) No abras ProyekMedIA desde adentro del .zip.", 16, "ProyekMedIA"\r\n'
+        '  WScript.Quit 1\r\n'
+        'End If\r\n'
+        'pyBin = ""\r\n'
+        'If fso.FileExists(pyw) Then\r\n'
+        '  pyBin = pyw\r\n'
+        'ElseIf fso.FileExists(pyc) Then\r\n'
+        '  pyBin = pyc\r\n'
+        'Else\r\n'
+        '  MsgBox "Falta runtime_win\\pythonw.exe en esta carpeta:" & vbCrLf & baseDir & vbCrLf & vbCrLf & _\r\n'
+        '    "Esto suele ocurrir cuando Windows Defender o el antivirus pone el archivo en cuarentena, o si la extraccion del .zip quedo incompleta." & vbCrLf & vbCrLf & _\r\n'
+        '    "Como solucionarlo:" & vbCrLf & _\r\n'
+        '    "1) Mueve la carpeta a C:\\ProyekMedIA\\ (sin tildes ni espacios)." & vbCrLf & _\r\n'
+        '    "2) Revisa Seguridad de Windows -> Historial de proteccion y restaura/excluye esa carpeta." & vbCrLf & _\r\n'
+        '    "3) Vuelve a extraer el archivo .zip completo.", 16, "ProyekMedIA"\r\n'
+        '  WScript.Quit 1\r\n'
+        'End If\r\n'
+        'sh.CurrentDirectory = runDir\r\n'
+        'cmd = Chr(34) & pyBin & Chr(34) & " " & Chr(34) & script & Chr(34)\r\n'
+        'On Error Resume Next\r\n'
+        'sh.Run cmd, 0, False\r\n'
+        'If Err.Number <> 0 Then\r\n'
+        '  MsgBox "No se pudo iniciar ProyekMedIA (Error " & Hex(Err.Number) & "): " & Err.Description & vbCrLf & vbCrLf & _\r\n'
+        '    "Prueba ejecutando Iniciar_ProyekMedIA.bat o moviendo la carpeta a C:\\ProyekMedIA\\.", 16, "ProyekMedIA"\r\n'
+        '  WScript.Quit 1\r\n'
+        'End If\r\n'
     )
-    (app_dir / "Iniciar_ProyekMedIA.vbs").write_bytes(vbs_content.encode("utf-8"))
+    (app_dir / "Iniciar_ProyekMedIA.vbs").write_bytes(vbs_content.encode("ascii"))
 
     bat_content = (
         "@echo off\r\n"
-        "cd /d \"%~dp0\"\r\n"
-        "start \"\" \"%~dp0runtime_win\\pythonw.exe\" \"%~dp0launch_proyekmedia.py\" %*\r\n"
+        "setlocal\r\n"
+        "chcp 65001 >nul\r\n"
+        "pushd \"%~dp0\"\r\n"
+        "set \"SCRIPT=%CD%\\launch_proyekmedia.py\"\r\n"
+        "set \"PYW=%CD%\\runtime_win\\pythonw.exe\"\r\n"
+        "set \"PYC=%CD%\\runtime_win\\python.exe\"\r\n"
+        "if not exist \"%SCRIPT%\" (\r\n"
+        "  echo [ERROR] No se encontro launch_proyekmedia.py. Extrae toda la carpeta del archivo .zip.\r\n"
+        "  pause\r\n"
+        "  popd\r\n"
+        "  exit /b 1\r\n"
+        ")\r\n"
+        "if exist \"%PYW%\" (\r\n"
+        "  start \"\" \"%PYW%\" \"%SCRIPT%\" %*\r\n"
+        "  popd\r\n"
+        "  exit /b 0\r\n"
+        ")\r\n"
+        "if exist \"%PYC%\" (\r\n"
+        "  start \"\" \"%PYC%\" \"%SCRIPT%\" %*\r\n"
+        "  popd\r\n"
+        "  exit /b 0\r\n"
+        ")\r\n"
+        "echo [ERROR] Falta runtime_win\\pythonw.exe (posible cuarentena de Windows Defender/antivirus o extraccion incompleta).\r\n"
+        "echo Solucion: mueve la carpeta a C:\\ProyekMedIA\\, agrega esa carpeta a Exclusiones y vuelve a extraer el .zip.\r\n"
+        "pause\r\n"
+        "popd\r\n"
+        "exit /b 1\r\n"
     )
     (app_dir / "Iniciar_ProyekMedIA.bat").write_bytes(bat_content.encode("utf-8"))
 

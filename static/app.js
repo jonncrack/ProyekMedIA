@@ -1,4 +1,4 @@
-const APP_VERSION = "1.0.3";
+const APP_VERSION = "1.0.4";
 document.getElementById("appVersionBadge").textContent = "v" + APP_VERSION;
 const infoVerBadge = document.getElementById("infoVersionBadge");
 if (infoVerBadge) infoVerBadge.textContent = "v" + APP_VERSION;

@@ -42,8 +42,8 @@ import youtube_engine
 
 app_logger.safe_stdio()
 
-SERVER_APP_VERSION = "1.0.3"
-SERVER_BUILD_ID = "20261227-1435"
+SERVER_APP_VERSION = "1.0.4"
+SERVER_BUILD_ID = "20261231-2000"
 UPDATE_MANIFEST_URL = os.environ.get(
     "PROYEKMEDIA_UPDATE_URL",
     "https://github.com/jonncrack/ProyekMedIA/releases/latest/download/latest.json",
